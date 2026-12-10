@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ section.label }}{% endblock %}
+{% block content %}
+{% include "attendance/_section_head.html" %}
+{% include "attendance/_section_nav.html" with tab="meetings" %}
+
+<div class="actions-row">
+  <form method="post" action="{% url 'attendance:take_today' section.pk %}">{% csrf_token %}
+    <button type="submit" class="button primary big">{% if today_meeting %}Take today's attendance{% else %}Take attendance today{% endif %}</button>
+  </form>
+  <p class="muted">{{ enrolled }} student{{ enrolled|pluralize }} enrolled. {% if not enrolled %}<a href="{% url 'attendance:roster' section.pk %}">Upload a roster</a> first.{% endif %}</p>
+</div>
+
+{% if alerts %}
+<section class="notice" aria-labelledby="alerts-h">
+  <h2 id="alerts-h">Missed {{ streak }} or more classes in a row</h2>
+  <ul>{% for t in alerts %}<li>{{ t.enrollment.student.display_name }}: {{ t.absence_streak }} absences in a row{% if t.last_attended %}, last attended {{ t.last_attended|date:"M j" }}{% endif %}</li>{% endfor %}</ul>
+  <p class="muted">Only you and others who teach this section see this. Nothing is sent to students.</p>
+</section>
+{% endif %}
+
+<h2>Class meetings</h2>
+{% if past %}
+<table class="table">
+  <caption class="visually-hidden">Past and today's class meetings</caption>
+  <thead><tr><th scope="col">Date</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Open</span></th></tr></thead>
+  <tbody>
+  {% for m in past %}
+    <tr>
+      <th scope="row">{{ m.date|date:"D, M j" }}</th>
+      <td>{% if m.cancelled %}Cancelled{% elif m.taken %}Taken ({{ m.marked }} marked){% else %}Not taken yet{% endif %}</td>
+      <td><a href="{% url 'attendance:meeting' m.pk %}">Open<span class="visually-hidden"> {{ m.date|date:"F j" }}</span></a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No class meetings yet.</p>
+{% endif %}
+{% if upcoming %}<p class="muted">Next: {% for m in upcoming %}{{ m.date|date:"D M j" }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+
+<div class="two-col">
+  {% if has_schedule %}
+  <form method="post" action="{% url 'attendance:create_meetings' section.pk %}">{% csrf_token %}
+    <h3>From the schedule</h3>
+    <p class="muted">Adds a meeting for every {{ section.meeting_days }} from {{ section.first_day|date:"M j" }} to {{ section.last_day|date:"M j" }}. You can cancel any of them later.</p>
+    <button type="submit" class="button">Add scheduled meetings</button>
+  </form>
+  {% endif %}
+  <form method="post" action="{% url 'attendance:add_meeting' section.pk %}">{% csrf_token %}
+    <h3>One extra meeting</h3>
+    <p><label for="id_date">Date</label><input type="date" name="date" id="id_date" required></p>
+    <button type="submit" class="button">Add meeting</button>
+  </form>
+</div>
+{% endblock %}

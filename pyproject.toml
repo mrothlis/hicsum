@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "attendance-tracker"
+version = "0.1.0a0"
+description = "Open-source class attendance tracking for colleges and universities (working name)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+include = ["config*", "attendance*"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.test_settings"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "SIM", "C4"]
+ignore = ["S101", "S105", "S106", "S308", "E501", "DJ008", "DJ012", "SIM108"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B011"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["config", "attendance", "tests"]
+
+[tool.coverage.run]
+source = ["attendance", "config"]
+omit = ["*/migrations/*"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = true

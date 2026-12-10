@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Sign in</h1>
+  {% if SSO_ENABLED %}
+  {% if SSO_PROTOCOL == "saml" %}{% url 'saml_login' organization_slug="campus" as sso_url %}{% else %}{% url 'openid_connect_login' provider_id="campus" as sso_url %}{% endif %}
+  <form method="post" action="{{ sso_url }}{% if next %}?next={{ next|urlencode }}{% endif %}">
+    {% csrf_token %}
+    <button type="submit" class="button primary big">{{ SSO_BUTTON_LABEL }}</button>
+  </form>
+  {% endif %}
+  {% if not SSO_ENABLED or LOCAL_LOGIN == "everyone" %}
+  {% if SSO_ENABLED %}<h2 class="small-heading">Or sign in with a username and password</h2>{% endif %}
+  <form method="post" class="stack" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="error-summary" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    <p><label for="id_username">Username</label><input type="text" name="username" id="id_username" autocomplete="username" required value="{{ form.username.value|default:'' }}"></p>
+    <p><label for="id_password">Password</label><input type="password" name="password" id="id_password" autocomplete="current-password" required></p>
+    <input type="hidden" name="next" value="{{ next }}">
+    <p><button type="submit" class="button primary">Sign in</button></p>
+  </form>
+  {% else %}
+  <p class="muted">Administrators: <a href="{% url 'admin:login' %}">sign in with a password</a>.</p>
+  {% endif %}
+</div>
+{% endblock %}

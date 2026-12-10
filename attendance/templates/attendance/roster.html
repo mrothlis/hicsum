@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Roster · {{ section.label }}{% endblock %}
+{% block content %}
+{% include "attendance/_section_head.html" %}
+{% include "attendance/_section_nav.html" with tab="roster" %}
+<h2>Roster</h2>
+<section class="card-section" aria-labelledby="upload-h">
+  <h3 id="upload-h">Upload or update the roster</h3>
+  <p class="muted">A CougarVIEW grades export with Org Defined ID, Username, First Name, Last Name and Email works, and so does a class list from the registrar. You'll see every change before anything is saved.</p>
+  <form method="post" action="{% url 'attendance:roster_upload' section.pk %}" enctype="multipart/form-data" class="stack" novalidate>
+    {% csrf_token %}
+    {% include "attendance/_form_fields.html" %}
+    <p><button type="submit" class="button primary">Check the file</button></p>
+  </form>
+</section>
+
+{% if enrollments %}
+<h3>{{ enrollments|length }} student{{ enrollments|pluralize }}</h3>
+<table class="table">
+  <caption class="visually-hidden">Students in this section</caption>
+  <thead><tr><th scope="col">Student</th><th scope="col">Student ID</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Extra check-in time ({{ extended_minutes }} min)</th></tr></thead>
+  <tbody>
+  {% for e in enrollments %}
+    <tr{% if not e.active %} class="dropped"{% endif %}>
+      <th scope="row">{{ e.student.display_name }}</th>
+      <td>{{ e.student.campus_id }}</td>
+      <td>{{ e.student.email }}</td>
+      <td>{{ e.get_status_display }}{% if e.dropped_on %} {{ e.dropped_on|date:"M j" }}{% endif %}</td>
+      <td>
+        <form method="post" class="inline">{% csrf_token %}
+          <input type="hidden" name="enrollment" value="{{ e.pk }}">
+          <input type="checkbox" name="extended" id="ext-{{ e.pk }}"{% if e.extended_checkin %} checked{% endif %}>
+          <label for="ext-{{ e.pk }}" class="visually-hidden">Extra check-in time for {{ e.student.display_name }}</label>
+          <button type="submit" class="button small">Save<span class="visually-hidden"> for {{ e.student.display_name }}</span></button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted">Extra check-in time keeps check-in open longer for that student. Don't record why here; accommodations stay with the accessibility office.</p>
+{% endif %}
+{% endblock %}

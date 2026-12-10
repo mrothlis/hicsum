@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+# Actions are pinned to exact commits (with the version in a comment); Dependabot proposes updates.
+jobs:
+  lint:
+    name: Lint and format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install "ruff==0.17.6"
+      - run: ruff check --output-format github .
+      - run: ruff format --check .
+      - run: bash -n docker-entrypoint.sh
+
+  test-py310:
+    name: Tests (Python 3.10, SQLite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+      - run: pip install --require-hashes -r requirements-lock.txt
+      - run: pip install "pytest>=8" "pytest-django>=4.9"
+      - run: python -m pytest -q
+
+  test:
+    name: Tests (PostgreSQL) with coverage
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: attendance
+          POSTGRES_PASSWORD: attendance
+          POSTGRES_DB: attendance
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U attendance"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://attendance:attendance@localhost:5432/attendance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r requirements-lock.txt
+      - run: pip install "pytest>=8" "pytest-django>=4.9" "pytest-cov>=6"
+      - run: python -m pytest -q --cov --cov-report=term
+      - name: Check for missing migrations
+        run: DJANGO_DEBUG=true python manage.py makemigrations --check --dry-run
+      - name: Django production checks
+        env:
+          DJANGO_SECRET_KEY: ci-only-Vq3kZ8pW1xR7mN4bT6yH2cJ9dF5gL0sA-ci-only-key-0123456789
+          DJANGO_ALLOWED_HOSTS: attendance.example.edu
+          DJANGO_BEHIND_HTTPS_PROXY: "true"
+          DJANGO_SSL_REDIRECT: "true"
+          DJANGO_HSTS_SECONDS: "3600"
+          DJANGO_HSTS_INCLUDE_SUBDOMAINS: "true"
+          DJANGO_HSTS_PRELOAD: "true"
+        run: python manage.py check --deploy --fail-level WARNING
+
+  audit:
+    name: Dependency vulnerabilities and SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install "pip-audit>=2.7" "cyclonedx-bom==7.2.1"
+      - run: pip-audit --require-hashes --disable-pip -r requirements-lock.txt
+      - name: Build the SBOM
+        run: cyclonedx-py requirements --pyproject pyproject.toml --of JSON -o attendance-sbom.cdx.json requirements-lock.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: attendance-sbom.cdx.json
+
+  browser:
+    name: Browser checks (accessibility, security policy, check-in flow)
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_SECRET_KEY: ci-only-Vq3kZ8pW1xR7mN4bT6yH2cJ9dF5gL0sA-ci-only-key-0123456789
+      DATABASE_URL: sqlite:////tmp/browser.sqlite3
+      PASSWORD: ci-Demo-pass-0123
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r requirements-lock.txt
+      - name: Demo site with production settings (debug off)
+        run: |
+          python manage.py migrate --noinput
+          python manage.py load_demo --yes --password "$PASSWORD" > /dev/null
+          python manage.py collectstatic --noinput -v0
+          gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 2 --daemon
+      - name: Install the browser
+        working-directory: tests/browser
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Check every main page
+        working-directory: tests/browser
+        run: ATTENDANCE_URL=http://127.0.0.1:8000 node check_pages.js
+
+  docker:
+    name: Docker image builds and starts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t attendance:ci .
+      - name: Start it the hardened way and wait for the health check
+        run: |
+          docker run -d --name app -p 8000:8000 --cap-drop ALL --security-opt no-new-privileges:true \
+            -e DJANGO_SECRET_KEY=ci-only-secret-key-that-is-long-enough-0123456789 \
+            -e DATABASE_URL=sqlite:////tmp/db.sqlite3 attendance:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/healthz; then echo; break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/healthz
+          test "$(docker exec app id -u)" != "0"
+          curl -fsSI -H "Host: localhost" http://127.0.0.1:8000/accounts/login/ | grep -i "content-security-policy"
+      - if: failure()
+        run: docker logs app

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}My sections{% endblock %}
+{% block content %}
+<h1>My sections</h1>
+{% if student %}<p><a href="{% url 'attendance:my_attendance' %}">See your own attendance as a student</a></p>{% endif %}
+{% if is_attendance_admin %}
+<form method="get" class="inline-form">
+  <label for="term">Administrators: list every section in a term</label>
+  <select name="term" id="term"><option value="">Only my sections</option>{% for t in terms %}<option value="{{ t.code }}"{% if t.code == term_filter %} selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+  <button type="submit" class="button">Show</button>
+</form>
+{% endif %}
+{% if current %}
+<h2>This term</h2>
+<ul class="card-list">
+  {% for s in current %}<li class="card"><a href="{% url 'attendance:section' s.pk %}"><strong>{{ s.label }}</strong> {{ s.title }}</a><span class="muted">{{ s.term.name }}{% if s.meeting_days %} · {{ s.meeting_days }}{% if s.start_time %} {{ s.start_time|time:"g:i A" }}{% endif %}{% endif %}</span></li>{% endfor %}
+</ul>
+{% endif %}
+{% if other %}
+<h2>{% if current %}Other terms{% else %}Sections{% endif %}</h2>
+<ul class="card-list">
+  {% for s in other %}<li class="card"><a href="{% url 'attendance:section' s.pk %}"><strong>{{ s.label }}</strong> {{ s.title }}</a><span class="muted">{{ s.term.name }}</span></li>{% endfor %}
+</ul>
+{% endif %}
+{% if not current and not other %}
+<p>You aren't listed as an instructor or teaching assistant for any section yet. Sections and rosters come from the registrar's files or from the attendance administrator. If a class of yours is missing, ask them to add you.</p>
+{% endif %}
+{% endblock %}

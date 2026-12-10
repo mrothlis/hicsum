@@ -1,0 +1,12 @@
+# Pinned to the Django 5.2 LTS line (supported into 2028).
+Django>=5.2,<5.3
+dj-database-url>=2.2
+whitenoise>=6.7
+gunicorn>=23
+psycopg[binary]>=3.2
+# Campus single sign-on (SAML 2.0 and OpenID Connect).
+django-allauth[socialaccount,saml]>=65.13,<66
+# QR codes for student check-in (pure Python, no image libraries).
+segno>=1.6
+# Web server for Windows (gunicorn runs only on Linux and macOS).
+waitress>=3

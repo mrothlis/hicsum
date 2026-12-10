@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Report · {{ section.label }}{% endblock %}
+{% block content %}
+{% include "attendance/_section_head.html" %}
+{% include "attendance/_section_nav.html" with tab="report" %}
+<h2>Attendance report</h2>
+<p class="muted">{{ meetings|length }} class meeting{{ meetings|length|pluralize }} counted. Cancelled meetings and meetings where attendance wasn't taken are left out. Excused meetings don't count for or against a student. Late counts as {{ section.late_credit|floatformat:"-2" }} of a meeting.</p>
+{% if rows %}
+<div class="table-scroll" role="region" aria-labelledby="report-cap" tabindex="0">
+<table class="table report">
+  <caption id="report-cap">Marks by student and date. P present, A absent, L late, E excused.</caption>
+  <thead><tr><th scope="col">Student</th><th scope="col">%</th><th scope="col">P</th><th scope="col">L</th><th scope="col">A</th><th scope="col">E</th><th scope="col">Last attended</th>{% for m in meetings %}<th scope="col"><abbr title="{{ m.date|date:'l, F j' }}">{{ m.date|date:"n/j" }}</abbr></th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr{% if not r.t.enrollment.active %} class="dropped"{% endif %}>
+    <th scope="row">{{ r.t.enrollment.student.display_name }}{% if not r.t.enrollment.active %} <span class="muted small">(dropped)</span>{% endif %}</th>
+    <td>{% if r.percent is not None %}{{ r.percent }}{% else %}—{% endif %}</td>
+    <td>{{ r.t.present }}</td><td>{{ r.t.late }}</td><td>{{ r.t.absent }}</td><td>{{ r.t.excused }}</td>
+    <td>{{ r.t.last_attended|date:"M j"|default:"—" }}</td>
+    {% for c in r.cells %}<td class="cell-{{ c|default:'none' }}">{% if c %}<span aria-hidden="true">{{ c }}</span><span class="visually-hidden">{% if c == "P" %}Present{% elif c == "A" %}Absent{% elif c == "L" %}Late{% else %}Excused{% endif %}</span>{% endif %}</td>{% endfor %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+{% if access.can_export %}
+<h2>Downloads</h2>
+<p class="notice">These files contain student education records protected by FERPA. Save them only in a location your institution approves for student records, and delete them when you're done.</p>
+<div class="two-col">
+  <section>
+    <h3>Everything, as a spreadsheet</h3>
+    <p class="muted">Every student, every counted meeting, and the totals.</p>
+    <a class="button" href="{% url 'attendance:export_full' section.pk %}">Download full report (CSV)</a>
+  </section>
+  <section>
+    <h3>For the CougarVIEW gradebook</h3>
+    <p class="muted">Create a numeric grade item named <strong>{{ section.grade_item_name }}</strong> in CougarVIEW first (change the name in Settings). Then use <em>Grades, Import</em> with this file.</p>
+    <form method="post" action="{% url 'attendance:export_grades' section.pk %}" class="stack">
+      {% csrf_token %}
+      {% with form=export_form %}{% include "attendance/_form_fields.html" %}{% endwith %}
+      <p><button type="submit" class="button primary">Download gradebook file</button></p>
+    </form>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}My attendance{% endblock %}
+{% block content %}
+<h1>My attendance</h1>
+<p><a class="button primary" href="{% url 'attendance:checkin' %}">Check in to class</a></p>
+{% for item in items %}
+<section class="card-section" aria-labelledby="sec-{{ item.enrollment.pk }}">
+  <h2 id="sec-{{ item.enrollment.pk }}">{{ item.enrollment.section.label }} {{ item.enrollment.section.title }} <span class="muted small">{{ item.enrollment.section.term.name }}</span></h2>
+  {% if not item.enrollment.active %}<p class="muted">Dropped {{ item.enrollment.dropped_on|date:"M j" }}.</p>{% endif %}
+  <p>Present {{ item.totals.present }} · Late {{ item.totals.late }} · Absent {{ item.totals.absent }} · Excused {{ item.totals.excused }}{% if item.percent is not None %} · <strong>{{ item.percent }}%</strong> attended{% endif %}</p>
+  {% if item.rows %}
+  <details><summary>Every class meeting</summary>
+    <table class="table compact"><caption class="visually-hidden">Your marks for {{ item.enrollment.section.label }}</caption>
+      <thead><tr><th scope="col">Date</th><th scope="col">Mark</th></tr></thead>
+      <tbody>{% for r in item.rows %}<tr><th scope="row">{{ r.meeting.date|date:"D, M j" }}</th><td>{{ r.status }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </details>
+  {% endif %}
+</section>
+{% empty %}
+<p>You aren't on any class roster yet.</p>
+{% endfor %}
+<p class="muted">If a mark looks wrong, ask your instructor; they can correct it.</p>
+{% endblock %}

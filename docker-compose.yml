@@ -1,0 +1,93 @@
+# The attendance tracker: the app, its PostgreSQL database, a nightly-jobs
+# runner and (optionally) Caddy for HTTPS.
+#
+# Step-by-step instructions: docs/install/linux-docker.md
+#   cp .env.example .env    then fill it in (the guide says how)
+#   docker compose up -d    starts everything; it restarts on its own after a reboot
+#
+# Every setting comes from .env.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "10"
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: attendance
+      POSTGRES_USER: attendance
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env to a long random value.}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U attendance"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      args:
+        DATABASE_DRIVERS: ${DATABASE_DRIVERS:-}
+    image: attendance:local
+    restart: unless-stopped
+    logging: *logging
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://attendance:${POSTGRES_PASSWORD}@db:5432/attendance
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Reachable only from this computer unless Caddy (below) or your own web server passes visitors to it.
+    ports:
+      - "${APP_PORT:-127.0.0.1:8000}:8000"
+    volumes:
+      - ./data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Nightly jobs: roster sync (if ROSTER_CSV_DIR is set) and the retention purge
+  # (if RETENTION_DAYS_AFTER_TERM is set), at NIGHTLY_AT (24-hour HH:MM, in TIME_ZONE).
+  jobs:
+    image: attendance:local
+    restart: unless-stopped
+    logging: *logging
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://attendance:${POSTGRES_PASSWORD}@db:5432/attendance
+      RUN_MIGRATIONS: "false"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./data:/data
+    command: ["python", "manage.py", "run_nightly", "--forever"]
+    depends_on:
+      - app
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    logging: *logging
+    profiles: ["https"]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    volumes:
+      - ./deploy/caddy/${HTTPS_MODE:-automatic}.Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

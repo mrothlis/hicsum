@@ -1,0 +1,8 @@
+<nav aria-label="Section" class="subnav">
+  <ul>
+    <li><a href="{% url 'attendance:section' section.pk %}"{% if tab == "meetings" %} aria-current="page"{% endif %}>Class meetings</a></li>
+    <li><a href="{% url 'attendance:roster' section.pk %}"{% if tab == "roster" %} aria-current="page"{% endif %}>Roster</a></li>
+    <li><a href="{% url 'attendance:report' section.pk %}"{% if tab == "report" %} aria-current="page"{% endif %}>Report and export</a></li>
+    <li><a href="{% url 'attendance:section_settings' section.pk %}"{% if tab == "settings" %} aria-current="page"{% endif %}>Settings</a></li>
+  </ul>
+</nav>

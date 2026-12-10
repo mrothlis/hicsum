@@ -1,0 +1,71 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}{{ meeting.date|date:"M j" }} · {{ section.label }}{% endblock %}
+{% block content %}
+{% include "attendance/_section_head.html" %}
+<p class="breadcrumb"><a href="{% url 'attendance:section' section.pk %}">All class meetings</a></p>
+<h2>Attendance for {{ meeting.date|date:"l, F j" }}{% if meeting.cancelled %} (cancelled){% endif %}</h2>
+
+{% if section.checkin_enabled and not meeting.cancelled %}
+<div class="checkin-bar">
+  {% if checkin_open %}
+    <p><strong>Check-in is open.</strong> New check-ins appear below as they arrive.</p>
+    <a class="button" href="{% url 'attendance:projector' meeting.pk %}">Show the code</a>
+    <form method="post" action="{% url 'attendance:checkin_stop' meeting.pk %}" class="inline">{% csrf_token %}<button type="submit" class="button">Close check-in</button></form>
+  {% else %}
+    <form method="post" action="{% url 'attendance:checkin_start' meeting.pk %}" class="inline">{% csrf_token %}<button type="submit" class="button primary">Start student check-in</button></form>
+    <span class="muted">Shows a rotating code and QR code for the projector.</span>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if not rows %}
+<p>No students are enrolled. <a href="{% url 'attendance:roster' section.pk %}">Upload a roster</a>.</p>
+{% elif not meeting.cancelled %}
+<form method="post" id="grid-form" data-mark-url="{% url 'attendance:mark_update' meeting.pk %}" data-poll-url="{% url 'attendance:meeting_marks' meeting.pk %}" data-taken="{{ meeting.taken|yesno:'1,0' }}" data-checkin-open="{{ checkin_open|yesno:'1,0' }}">
+  {% csrf_token %}
+  <div class="grid-tools">
+    <button type="button" class="button js-only" id="all-present">Mark everyone present</button>
+    <p class="muted" id="grid-summary">{% if not meeting.taken %}Not saved yet: everyone shows as {% if meeting.checkin_opened_at %}absent unless they checked in{% else %}present{% endif %}. Change anyone who isn't, then save.{% else %}Saved. Changes save as you make them.{% endif %}</p>
+  </div>
+  <table class="table grid">
+    <caption class="visually-hidden">Attendance marks, one row per student</caption>
+    <thead><tr><th scope="col">Student</th><th scope="col">Mark</th>{% if notes_enabled %}<th scope="col">Note <span class="muted">(no health or accommodation details)</span></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr data-enrollment="{{ r.enrollment.pk }}"{% if not r.enrollment.active %} class="dropped"{% endif %}>
+        <th scope="row">
+          <span class="student-name">{{ r.enrollment.student.display_name }}</span>
+          <span class="muted small">{{ r.enrollment.student.campus_id }}{% if not r.enrollment.active %} · dropped {{ r.enrollment.dropped_on|date:"M j" }}{% endif %}</span>
+          <span class="checked-in small"{% if not r.mark or r.mark.source != "checkin" %} hidden{% endif %}>Checked in{% if r.mark.checked_in_at %} {{ r.mark.checked_in_at|time:"g:i" }}{% endif %}</span>
+        </th>
+        <td>
+          <fieldset class="marks">
+            <legend class="visually-hidden">Attendance for {{ r.enrollment.student.display_name }}</legend>
+            {% for code, name in statuses %}
+            <input type="radio" name="status-{{ r.enrollment.pk }}" id="s{{ r.enrollment.pk }}-{{ code }}" value="{{ code }}"{% if r.status == code %} checked{% endif %}>
+            <label for="s{{ r.enrollment.pk }}-{{ code }}" class="mark mark-{{ code }}"><span aria-hidden="true" class="mark-letter">{{ code }}</span> {{ name }}</label>
+            {% endfor %}
+          </fieldset>
+        </td>
+        {% if notes_enabled %}
+        <td><label class="visually-hidden" for="n{{ r.enrollment.pk }}">Note for {{ r.enrollment.student.display_name }}</label><input type="text" class="note" name="note-{{ r.enrollment.pk }}" id="n{{ r.enrollment.pk }}" maxlength="{{ note_max }}" value="{{ r.mark.note|default:'' }}"></td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="sticky-save">
+    <button type="submit" name="action" value="save" class="button primary big">Save attendance</button>
+    <span id="save-status" role="status" aria-live="polite" class="muted"></span>
+  </div>
+</form>
+{% endif %}
+
+<details class="meeting-admin">
+  <summary>Cancel or remove this meeting</summary>
+  <form method="post" class="inline">{% csrf_token %}<button type="submit" name="action" value="cancel" class="button">{% if meeting.cancelled %}Restore this meeting{% else %}Mark this meeting cancelled{% endif %}</button></form>
+  {% if not meeting.taken %}<form method="post" class="inline">{% csrf_token %}<button type="submit" name="action" value="delete" class="button danger">Remove this meeting</button></form>{% endif %}
+  <p class="muted">Cancelled meetings don't count towards anyone's attendance.</p>
+</details>
+{% endblock %}
+{% block scripts %}<script src="{% static 'attendance/grid.js' %}" defer></script>{% endblock %}

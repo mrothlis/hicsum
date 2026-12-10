@@ -1,0 +1,92 @@
+# Attendance tracker (working name)
+
+**Take attendance in under a minute, or let students check themselves in with a code on the screen.**
+Free, open-source class attendance tracking for colleges and universities, run on your own server.
+
+> **Status: early alpha (version 0.1).** Milestones 1 and 2 of the build plan are done: the
+> standalone app with rosters, the attendance grid, student check-in, reports and gradebook
+> export. It has been tested only with fictional data, not yet in a real class or with a live
+> campus sign-in service or LMS. See [What has been tested](#what-has-been-tested).
+
+![The attendance grid: one row per student, with Present, Absent, Late and Excused buttons, and a Save button.](docs/screenshots/attendance-grid.png)
+
+<p>
+  <img src="docs/screenshots/projector.png" width="49%" alt="The projector view: a large six-character check-in code, a QR code, a countdown until the code changes, and how many students have checked in.">
+  <img src="docs/screenshots/student-checkin.png" width="20%" alt="The student check-in page on a phone: one field for the code and a Check in button.">
+</p>
+
+*All screenshots use fictional people.*
+
+## What it does
+
+- **One-tap attendance grid.** Everyone starts as Present; tap anyone who is Absent, Late or
+  Excused. Changes save as you make them. Works with a keyboard and a screen reader.
+- **Student check-in (optional, per section).** The projector shows a six-character code and a
+  QR code that change every 30 seconds. Students sign in on their phone and type or scan the
+  code. Late check-ins can count as Late. Students who need more time can get it, and the
+  reason is never stored here.
+- **Rosters without retyping.** Upload a CougarVIEW (Brightspace) grades export or any CSV with
+  a student ID, see every change before saving, and keep dropped students' past attendance.
+  Or have the registrar's files read every night.
+- **Reports and exports.** Per-student totals, percentage and last date attended; a full CSV;
+  and a file in Brightspace's grade import format for the gradebook.
+- **Built for student privacy.** Only the people who teach a section see it. Every view of a
+  report, every export and every change is in the audit trail. Records are purged on a
+  schedule you set. No location tracking, photos, or reasons for absences.
+
+## Who it's for
+
+| You are… | Start with |
+|---|---|
+| **Deciding whether to adopt it** (provost, registrar, CIO) | [For decision makers](docs/adopting.md) |
+| **Campus IT, installing it** | [Install: choose your setup](docs/install/README.md) |
+| **An instructor** | [Instructor quick start](docs/instructor-guide.md) |
+| **A student** | [Checking in](docs/student-guide.md) |
+| **Security or privacy office** | [Security, privacy and FERPA](docs/security.md) |
+| **Accessibility office** | [Accessibility (draft report)](docs/accessibility.md) |
+
+## Works with your systems
+
+| Area | Works with | Tested |
+|---|---|---|
+| Rosters | CSV upload by instructors (a Brightspace grades export or any CSV with a student ID); nightly CSV files from the registrar. A read-only SIS database feed is planned. | Automated tests with fictional files |
+| LMS | A CSV file for Brightspace's *Grades, Import*. LTI 1.3 (launch, roster sync, grade sync) is planned as an optional add-on. | Automated tests of the file format; **not yet imported into a live Brightspace** |
+| Sign-in | Usernames and passwords; campus SSO with SAML 2.0 or OpenID Connect (Shibboleth, ADFS, Entra ID, Okta, Google), adapted from [Syllabrary](https://github.com/mrothlis/syllabrary) | Automated tests; not yet with a live identity provider |
+| Hosting | Linux with Docker (guide written); Linux service, Windows Server with IIS, Azure, AWS and Google Cloud are planned guides | Container build and start in CI |
+| Database | PostgreSQL (recommended); SQL Server, Azure SQL, MySQL or MariaDB drivers included; SQLite for trials | PostgreSQL and SQLite on every change |
+
+## Try it on your own computer (fictional data)
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+export DJANGO_DEBUG=true
+python manage.py migrate
+python manage.py load_demo --password try-it-out-123
+python manage.py runserver
+```
+
+Open http://127.0.0.1:8000 and sign in as `demo.instructor`, `demo.ta`, `demo.student` or
+`demo.admin` with the password you chose. Use one browser for the instructor and a private
+window for the student to try check-in.
+
+## What has been tested
+
+- 61 automated tests (permissions, rosters, the grid, check-in, reports, exports, retention,
+  single sign-on, security headers) on SQLite and PostgreSQL, with 90% code coverage.
+- Every main page in a real browser (Chromium) with axe-core's WCAG 2.1 A and AA rules and the
+  Content Security Policy, plus the full flow: take attendance, start check-in, check in as a
+  student on a phone-sized screen. All pass. Manual checks with a screen reader are still to do.
+- **Not yet tested:** a real class, a live campus sign-in service, importing the gradebook file
+  into a live Brightspace, and the install guides on a fresh server.
+
+## Provisional choices
+
+Some decisions are waiting on the project owner or campus offices. The current defaults are
+listed in [docs/decisions.md](docs/decisions.md).
+
+## License and support
+
+MIT License ([LICENSE](LICENSE)). Community support only: no vendor support or SLA. See
+[SUPPORT.md](SUPPORT.md), [CONTRIBUTING.md](CONTRIBUTING.md) and, for security problems,
+[SECURITY.md](SECURITY.md).

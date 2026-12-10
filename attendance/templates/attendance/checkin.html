@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Check in{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Check in to class</h1>
+  <form method="post" class="stack" novalidate>
+    {% csrf_token %}
+    <div class="field{% if form.code.errors %} has-error{% endif %}">
+      <label for="{{ form.code.id_for_label }}">Code on the screen</label>
+      {{ form.code }}
+      <p class="help" id="code-help">Six letters and numbers. Capitals don't matter.</p>
+      {% for e in form.code.errors %}<p class="error" role="alert">{{ e }}</p>{% endfor %}
+    </div>
+    <p><button type="submit" class="button primary big">Check in</button></p>
+  </form>
+  <p class="muted">Signed in as {{ student.display_name }}. If you can't check in, tell your instructor; they can mark you present.</p>
+</div>
+{% endblock %}

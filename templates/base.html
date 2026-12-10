@@ -1,0 +1,46 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ SITE_NAME }}{% endblock %} · {{ SITE_NAME }}</title>
+  <link rel="stylesheet" href="{% static 'attendance/site.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  {% block header %}
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="{% url 'attendance:home' %}">{{ SITE_NAME }}{% if INSTITUTION_NAME %} <span class="brand-inst">{{ INSTITUTION_NAME }}</span>{% endif %}</a>
+      {% if user.is_authenticated %}
+      <nav aria-label="Main">
+        <ul class="nav">
+          {% if user.student %}<li><a href="{% url 'attendance:checkin' %}">Check in</a></li><li><a href="{% url 'attendance:my_attendance' %}">My attendance</a></li>{% endif %}
+          {% if user.section_roles.exists or is_attendance_admin %}<li><a href="{% url 'attendance:home' %}">My sections</a></li>{% endif %}
+          {% if is_attendance_admin %}{% if LAST_ATTENDED_REPORT %}<li><a href="{% url 'attendance:last_attended' %}">Last attended</a></li>{% endif %}<li><a href="{% url 'admin:index' %}">Admin</a></li>{% endif %}
+          <li>
+            <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button type="submit" class="link-button">Sign out <span class="visually-hidden">{{ user.get_username }}</span></button></form>
+          </li>
+        </ul>
+      </nav>
+      {% endif %}
+    </div>
+  </header>
+  {% endblock %}
+  <main id="main" class="wrap" tabindex="-1">
+    {% if messages %}
+    <div class="messages" role="status">
+      {% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block footer %}
+  <footer class="site-footer wrap">
+    <p>Attendance records are protected student education records under FERPA. Share them only with people who need them for their work.</p>
+  </footer>
+  {% endblock %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>
