@@ -110,7 +110,7 @@ function fail(path, message) { results.push({ path, status: 0, violations: [mess
   const actx = await browser.newContext();
   const admin = await signIn(actx, "demo.admin");
   await check(admin, "/?term=DEMO");
-  await check(admin, "/manage/last-attended/?term=DEMO");
+  await check(admin, "/manage/last-attended/?term=DEMO", { shot: "admin-last-attended" });
   await check(admin, "/admin/", { advisory: true });
 
   await browser.close();

@@ -181,5 +181,16 @@ class Command(BaseCommand):
                     Mark.objects.get_or_create(
                         meeting=meeting, enrollment=e, defaults={"status": status, "updated_by": instructor}
                     )
+        # A course whose instructor doesn't use Hicsum (use is voluntary): on the
+        # roster, but attendance never taken, so reports show it as not using Hicsum.
+        other_instructor = account("demo.colleague", "Sam", "Okonkwo")
+        section, _ = Section.objects.update_or_create(
+            term=term,
+            external_id="10003",
+            defaults={"subject": "MATH", "course_number": "1111", "section_number": "02", "title": "College Algebra"},
+        )
+        SectionStaff.objects.get_or_create(section=section, user=other_instructor, defaults={"role": "instructor"})
+        for s in students[::3]:
+            Enrollment.objects.get_or_create(section=section, student=s)
         self.stdout.write(self.style.SUCCESS("Demo data loaded. Everyone in it is fictional."))
         self.stdout.write(f"Sign in as demo.instructor, demo.ta, demo.student or demo.admin with password: {password}")

@@ -70,6 +70,8 @@ Free, open-source class attendance tracking for colleges and universities, run o
 
 ## Try it on your own computer (fictional data)
 
+With Docker Desktop, follow [Try Hicsum with Docker](docs/try-it-docker.md). With Python:
+
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
