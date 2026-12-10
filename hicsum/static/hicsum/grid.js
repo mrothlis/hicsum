@@ -16,6 +16,15 @@
 
   function say(text) { if (status) status.textContent = text; }
 
+  // The "waiting for you to confirm" notice follows the rows' flags.
+  function countPending() {
+    var notice = document.getElementById("pending-notice");
+    if (!notice) return;
+    var n = form.querySelectorAll(".pending-flag:not([hidden])").length;
+    document.getElementById("pending-count").textContent = n;
+    notice.hidden = n === 0;
+  }
+
   function save(row, value, note) {
     var body = new URLSearchParams();
     body.set("enrollment", row.dataset.enrollment);
@@ -27,6 +36,10 @@
       body: body.toString()
     }).then(function (r) {
       if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }).then(function (data) {
+      var pending = row.querySelector(".pending-flag");
+      if (pending && data.confirmed) { pending.hidden = true; countPending(); }
       var name = row.querySelector(".student-name").textContent;
       say("Saved: " + name + ", " + row.querySelector("input:checked + label").textContent.trim().slice(1).trim());
     }).catch(function () { say("Couldn't save that change. Use Save attendance to try again."); });
@@ -65,7 +78,12 @@
         if (input && !input.checked) input.checked = true;
         var badge = row.querySelector(".checked-in");
         if (badge && data.marks[id].checkin) badge.hidden = false;
+        var pending = row.querySelector(".pending-flag");
+        if (pending) pending.hidden = data.marks[id].confirmed;
+        var place = row.querySelector(".location-flag");
+        if (place) place.hidden = data.marks[id].location_ok !== false;
       });
+      countPending();
       if (data.checkin_open) setTimeout(poll, 4000);
     }).catch(function () { setTimeout(poll, 10000); });
   }

@@ -93,9 +93,7 @@ def test_student_sees_only_their_own_record(client, section, marked, users, stud
 
 
 @pytest.mark.django_db
-def test_last_attended_report_is_off_by_default(client, section, users):
+def test_no_term_wide_last_attended_report(client, users):
+    # Faculty only: the administrators' term-wide report was removed on purpose.
     client.force_login(users["admin"])
     assert client.get("/manage/last-attended/").status_code == 404
-    with override_settings(LAST_ATTENDED_REPORT=True):
-        r = client.get(f"/manage/last-attended/?term={section.term.code}&format=csv")
-        assert r.status_code == 200 and r["Content-Type"].startswith("text/csv")

@@ -14,9 +14,14 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
+from hicsum.models import DeviceCheckin
+
 
 class Command(BaseCommand):
-    help = "Nightly jobs: roster sync (if ROSTER_CSV_DIR is set) and the retention purge."
+    help = (
+        "Nightly jobs: roster sync (if ROSTER_CSV_DIR is set), absence alert emails (if turned on), "
+        "clearing check-in device records, and the retention purge."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument("--forever", action="store_true", help="Keep running, once a night at NIGHTLY_AT.")
@@ -27,7 +32,17 @@ class Command(BaseCommand):
                 call_command("sync_rosters")
             except Exception as exc:  # noqa: BLE001 - log and carry on to the purge
                 self.stderr.write(f"Roster sync failed: {exc}")
+        try:
+            call_command("send_absence_alerts")
+        except Exception as exc:  # noqa: BLE001 - log and carry on to the purge
+            self.stderr.write(f"Absence alerts failed: {exc}")
+        self.clear_device_records()
         call_command("purge_expired_terms")
+
+    def clear_device_records(self):
+        """Device records only matter while check-in is open."""
+        cutoff = timezone.now() - timedelta(minutes=settings.CHECKIN_EXTENDED_MINUTES)
+        DeviceCheckin.objects.filter(meeting__checkin_closes_at__lt=cutoff).delete()
 
     def handle(self, *args, **options):
         if not options["forever"]:

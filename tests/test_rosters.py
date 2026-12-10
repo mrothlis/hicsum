@@ -26,6 +26,14 @@ def test_parse_full_name_and_cp1252():
     assert parsed.rows[0].last_name == "Muñoz" and parsed.rows[0].first_name == "José"
 
 
+@pytest.mark.django_db
+def test_advisor_email_column(section):
+    parsed = rosters.parse_roster(b"Student ID,Name,Advisor Email\n7,A B,Adviser@Example.edu\n8,C D,not an email\n")
+    assert [r.advisor_email for r in parsed.rows] == ["adviser@example.edu", ""]
+    rosters.apply(section, parsed.rows, complete=True)
+    assert Student.objects.get(campus_id="7").advisor_email == "adviser@example.edu"
+
+
 def test_parse_without_id_column():
     parsed = rosters.parse_roster(b"Name,Email\nA B,a@b.edu\n")
     assert not parsed.rows and "student ID" in parsed.errors[0]

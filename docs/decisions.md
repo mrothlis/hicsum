@@ -6,18 +6,16 @@ the project owner or the right campus office decides.
 
 ## Decided by the project owner (December 10, 2026)
 
-Items marked *planned* are decided but not built yet.
-
 | Question | Decision | Status |
 |---|---|---|
 | Mark statuses | Present, Absent, Late and Excused, as built | Built |
-| Extra checks against proxy check-in | Optional add-ons, each off by default: a location check, one check-in per device, and instructor confirmation. The rotating code stays the baseline | Planned |
-| Students seeing their own record | Yes, as an option a campus or instructor can turn off | Built (always on); the on/off setting is planned |
-| Absence alerts (early alert) | Optional email to the student, with an option to include the advisor, after a set number of absences, off by default. The instructor-only alert stays. Details to be worked out later | Planned |
+| Extra checks against proxy check-in | Optional add-ons, each off by default: a location check, one check-in per device, and instructor confirmation. The rotating code stays the baseline | Built |
+| Students seeing their own record | Yes, as an option a campus or instructor can turn off | Built: a site setting and a per-section setting |
+| Absence alerts (early alert) | Optional email to the student, with an option to include the advisor, after a set number of absences, off by default. The instructor-only alert stays. Details to be worked out later | Built, with provisional details below |
 | Attendance and grades | Report only; no automatic grade penalty. Linking an attendance policy to the grade is a possible LMS-integration feature later | Built (report only) |
-| Who sees records | Faculty (instructors and the TAs they add) and site administrators only. No chair, advisor or registrar views | Chair view not built; the term-wide last-date-attended report will be removed |
-| Look and feel | A single-purpose app with its own look, not Syllabrary's | Built; visual design to refine |
-| Devices | Phone and desktop are both first-class for instructors; the projector view stays | Built; phone grid to refine |
+| Who sees records | Faculty (instructors and the TAs they add) and site administrators only. No chair, advisor or registrar views | Built: no chair view; the term-wide last-date-attended report was removed |
+| Look and feel | A single-purpose app with its own look, not Syllabrary's | Built: its own colours and mark |
+| Devices | Phone and desktop are both first-class for instructors; the projector view stays | Built: one card per student on phones |
 
 ## Still provisional
 
@@ -30,7 +28,9 @@ Items marked *planned* are decided but not built yet.
 | What an unmarked student counts as at a meeting where attendance was taken | Absent | Project owner | `hicsum/reports.py` |
 | Excused absences | Left out of the score (neither help nor hurt) | Project owner, faculty | `hicsum/reports.py` |
 | Late credit | Full credit by default; each instructor can set 0 to 1 | Instructor | Section settings |
+| Absence alert details | Counts total absences (not in a row), excused ones left out; one email per student per section, sent overnight; the instructor sets the number; the email states only the course and the count | Project owner, Registrar, advising office | `hicsum/alerts.py`, section settings |
 | Check-in code | 6 characters, changes every 30 seconds, the previous code also accepted | Project owner | `CHECKIN_CODE_SECONDS` |
+| Location check | Allowed only when the site sets `CHECKIN_LOCATION_ALLOWED=true`; 150 metres by default; a failed check waits for the instructor instead of being refused | Project owner, security office | `CHECKIN_LOCATION_ALLOWED`, section settings |
 | Public release | Repository stays private until the pilot and the copyright check with Legal Affairs are done | Project owner, Legal Affairs | — |
 
 Absence alerts to advisors send a student's attendance outside the class. The

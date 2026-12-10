@@ -46,6 +46,7 @@ ALIASES = {
     "preferred_name": ["preferred_name", "preferred_first_name", "chosen_name"],
     "name": ["name", "full_name", "student_name", "student"],
     "email": ["email", "email_address", "e_mail", "campus_email"],
+    "advisor_email": ["advisor_email", "advisor_email_address", "advisor", "primary_advisor_email"],
     "lms_username": ["username", "user_name", "lms_username", "login"],
     "role": ["role", "course_role"],
     "section_id": ["section_id", "crn", "section"],
@@ -62,6 +63,11 @@ def _key(header: str) -> str:
 def _clean_id(value: str) -> str:
     # Brightspace exports write IDs as #12345 so spreadsheets keep leading zeros.
     return (value or "").strip().lstrip("#").strip()
+
+
+def _email(value: str) -> str:
+    value = (value or "").strip().lower()
+    return value[:254] if "@" in value and " " not in value else ""
 
 
 def decode(data: bytes) -> str:
@@ -101,6 +107,7 @@ class RosterRow:
     preferred_name: str = ""
     email: str = ""
     lms_username: str = ""
+    advisor_email: str = ""
 
     @property
     def display_name(self) -> str:
@@ -152,6 +159,7 @@ def parse_roster(data: bytes) -> ParsedRoster:
                 preferred_name=row.get("preferred_name", "")[:100],
                 email=row.get("email", "").lower()[:254] if "@" in row.get("email", "") else "",
                 lms_username=_clean_id(row.get("lms_username", ""))[:150],
+                advisor_email=_email(row.get("advisor_email", "")),
             )
         )
     if not result.rows and not result.errors:
@@ -198,11 +206,12 @@ def _upsert_student(row: RosterRow) -> Student:
             "preferred_name": row.preferred_name,
             "email": row.email,
             "lms_username": row.lms_username,
+            "advisor_email": row.advisor_email,
         },
     )
     if not created:
         changed = []
-        for attr in ("first_name", "last_name", "preferred_name", "email", "lms_username"):
+        for attr in ("first_name", "last_name", "preferred_name", "email", "lms_username", "advisor_email"):
             value = getattr(row, attr)
             if value and value != getattr(student, attr):
                 setattr(student, attr, value)
@@ -336,6 +345,7 @@ def sync_files(files: dict[str, str], today: date | None = None) -> SyncResult:
                 preferred_name=row.get("preferred_name", ""),
                 email=row.get("email", "").lower() if "@" in row.get("email", "") else "",
                 lms_username=_clean_id(row.get("lms_username", "") or row.get("username", "")),
+                advisor_email=_email(row.get("advisor_email", "")),
             )
         )
         listed.setdefault(section.pk, set()).add(campus_id)

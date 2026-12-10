@@ -70,6 +70,17 @@ function fail(path, message) { results.push({ path, status: 0, violations: [mess
   await inst.reload();
   if (!(await inst.locator("tr[data-enrollment] input[value=A]").first().isChecked())) fail(meetingPath, "Saved mark did not stick");
 
+  // The same grid on a phone: one card per student.
+  const pctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
+  const phone = await signIn(pctx, "demo.instructor");
+  await check(phone, meetingPath, { shot: "attendance-grid-phone" });
+
+  // Turn on "confirm each check-in" for this section (an optional safeguard).
+  await inst.goto(BASE + sectionHref + "settings/");
+  await inst.check("#id_confirm_checkins");
+  await Promise.all([inst.waitForNavigation(), inst.click(".settings-form [type=submit]")]);
+  await inst.goto(BASE + meetingPath);
+
   // Student check-in on the projector.
   await Promise.all([inst.waitForNavigation(), inst.click("text=Start student check-in")]);
   const projectorPath = new URL(inst.url()).pathname;
@@ -85,10 +96,16 @@ function fail(path, message) { results.push({ path, status: 0, violations: [mess
   await student.goto(BASE + "/c/");
   await student.fill("input[name=code]", code.toLowerCase());
   await Promise.all([student.waitForNavigation(), student.click("form.stack [type=submit]")]);
-  if (!(await student.locator("h1").textContent()).includes("checked in")) fail("/c/", "Student check-in failed");
+  if (!(await student.locator("h1").textContent()).includes("Check-in received")) fail("/c/", "Student check-in failed");
   else results.push({ path: "/c/ (done)", status: 200, violations: [], blocked: [] });
   if (SHOTS) await student.screenshot({ path: `${SHOTS}/student-checked-in.png`, fullPage: true });
   await check(student, "/me/", { shot: "student-record" });
+
+  // The instructor sees the check-in waiting, and confirms it.
+  await check(inst, meetingPath, { shot: "confirm-checkins" });
+  if (await inst.locator("#pending-notice").isHidden()) fail(meetingPath, "Waiting check-in not shown");
+  await Promise.all([inst.waitForNavigation(), inst.click("#pending-notice button")]);
+  if (!(await inst.locator("#pending-notice").isHidden())) fail(meetingPath, "Confirm all did not clear the notice");
 
   const actx = await browser.newContext();
   const admin = await signIn(actx, "demo.admin");

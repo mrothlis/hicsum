@@ -129,6 +129,7 @@ class Command(BaseCommand):
                     "last_name": last,
                     "email": f"{first.lower()}.{last.lower()}@students.example.edu",
                     "lms_username": f"{first.lower()}{last.lower()[:3]}",
+                    "advisor_email": f"advisor{i % 3 + 1}@example.edu",
                 },
             )
             students.append(s)

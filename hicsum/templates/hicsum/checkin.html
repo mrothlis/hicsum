@@ -1,10 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Check in{% endblock %}
+{% block scripts %}{% if needs_location %}{% load static %}<script src="{% static 'hicsum/checkin.js' %}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 <div class="narrow">
   <h1>Check in to class</h1>
   <form method="post" class="stack" novalidate>
     {% csrf_token %}
+    {% if needs_location %}
+    <input type="hidden" name="latitude" id="latitude"><input type="hidden" name="longitude" id="longitude"><input type="hidden" name="accuracy" id="accuracy">
+    <p class="notice small" id="location-note">Your instructor checks location for this class. Your phone will ask to share it; only whether you were near the classroom is kept, never where you were. <span id="location-status" role="status" aria-live="polite"></span></p>
+    {% endif %}
     <div class="field{% if form.code.errors %} has-error{% endif %}">
       <label for="{{ form.code.id_for_label }}">Code on the screen</label>
       {{ form.code }}

@@ -1,10 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Checked in{% endblock %}
 {% block content %}
-<div class="narrow success-panel" role="status">
-  <h1>{% if already and by_instructor %}Your instructor has already marked you{% elif already %}You're already checked in{% else %}You're checked in{% endif %}</h1>
+<div class="narrow success-panel{% if pending %} pending-panel{% endif %}" role="status">
+  <h1>{% if already and by_instructor %}Your instructor has already marked you{% elif already %}You're already checked in{% elif pending %}Check-in received{% else %}You're checked in{% endif %}</h1>
   <p class="big-text">{{ section.label }}, {{ meeting.date|date:"l, F j" }}</p>
+  {% if pending and not by_instructor %}
+  <p>Your instructor will confirm it{% if location_failed %}, because your location couldn't be confirmed near the classroom{% endif %}. Until then it doesn't count yet.</p>
+  {% else %}
   <p>Marked <strong>{{ status }}</strong>{% if not by_instructor %} at {{ time|time:"g:i A" }}{% endif %}.{% if already and by_instructor %} If that's wrong, tell your instructor.{% endif %}</p>
-  <p><a href="{% url 'hicsum:my_attendance' %}">See your attendance</a></p>
+  {% endif %}
+  {% if self_view %}<p><a href="{% url 'hicsum:my_attendance' %}">See your attendance</a></p>{% endif %}
 </div>
 {% endblock %}

@@ -4,6 +4,19 @@
 
 First working version: milestones 1 and 2 of the build plan.
 
+- Design decisions from December 10, 2026 (docs/decisions.md):
+  - Optional check-in safeguards, each off by default: confirm each check-in,
+    one check-in per phone or computer, and a location check that keeps only
+    pass or fail (needs `CHECKIN_LOCATION_ALLOWED=true`).
+  - Optional absence alert emails to students, with an option to include
+    their advisor (`ABSENCE_EMAILS`, `ABSENCE_EMAILS_TO_ADVISORS`, `EMAIL_*`),
+    sent nightly, once per student per section. Rosters may carry an
+    advisor email column.
+  - Students' own view can be turned off site-wide (`STUDENT_SELF_VIEW`) or
+    per section.
+  - Removed the administrators' term-wide last-date-attended report
+    (`LAST_ATTENDED_REPORT`): faculty only.
+  - Its own look, and an attendance grid made for phones.
 - Renamed from the working name "attendance tracker" to Hicsum (package
   `hicsum`, settings `HICSUM_*`). The name is pending Legal Affairs clearance
   and a USPTO trademark search.

@@ -18,6 +18,14 @@
 </div>
 {% endif %}
 
+{% if pending or section.confirm_checkins or section.location_check %}
+<div class="notice pending-notice" id="pending-notice"{% if not pending %} hidden{% endif %}>
+  <p><strong><span id="pending-count">{{ pending }}</span> waiting for you to confirm.</strong> They count as absent until you confirm them{% if section.location_check %}. Check-ins whose location didn't match the classroom wait here too{% endif %}.</p>
+  <button type="submit" form="confirm-form" class="button primary">Confirm all waiting check-ins</button>
+</div>
+{% endif %}
+<form method="post" action="{% url 'hicsum:confirm_checkins' meeting.pk %}" id="confirm-form">{% csrf_token %}</form>
+
 {% if not rows %}
 <p>No students are enrolled. <a href="{% url 'hicsum:roster' section.pk %}">Upload a roster</a>.</p>
 {% elif not meeting.cancelled %}
@@ -37,6 +45,8 @@
           <span class="student-name">{{ r.enrollment.student.display_name }}</span>
           <span class="muted small">{{ r.enrollment.student.campus_id }}{% if not r.enrollment.active %} · dropped {{ r.enrollment.dropped_on|date:"M j" }}{% endif %}</span>
           <span class="checked-in small"{% if not r.mark or r.mark.source != "checkin" %} hidden{% endif %}>Checked in{% if r.mark.checked_in_at %} {{ r.mark.checked_in_at|time:"g:i" }}{% endif %}</span>
+          <span class="flag location-flag small"{% if not r.mark or r.mark.location_ok is not False %} hidden{% endif %}>Location didn't match</span>
+          <span class="pending-flag"{% if not r.mark or r.mark.confirmed %} hidden{% endif %}><span class="flag small">Waiting to confirm</span> <button type="submit" form="confirm-form" name="enrollment" value="{{ r.enrollment.pk }}" class="button small">Confirm<span class="visually-hidden"> {{ r.enrollment.student.display_name }}</span></button></span>
         </th>
         <td>
           <fieldset class="marks">

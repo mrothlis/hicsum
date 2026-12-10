@@ -53,8 +53,6 @@ def test_instructor_pages(client, demo):
 def test_admin_pages(client, demo):
     assert client.login(username="demo.admin", password="demo-pass-123")
     assert client.get("/?term=DEMO").status_code == 200
-    with override_settings(LAST_ATTENDED_REPORT=True):
-        assert client.get(f"/manage/last-attended/?term={Term.objects.get().code}").status_code == 200
     assert client.get("/admin/hicsum/auditevent/").status_code == 200
 
 

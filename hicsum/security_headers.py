@@ -43,6 +43,9 @@ DEFAULT_POLICY = {
 }
 
 PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+# Only the check-in page (when a class uses the optional location check) and
+# the section settings page (to set the classroom's spot) may ask for location.
+PERMISSIONS_POLICY_WITH_LOCATION = "camera=(), microphone=(), geolocation=(self), payment=(), usb=()"
 
 # PDFs people upload (faculty CVs) open in a sandbox: as a unique origin with
 # no scripts, forms or popups that could reach this site's pages or cookies.

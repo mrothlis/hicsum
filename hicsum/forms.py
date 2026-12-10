@@ -51,15 +51,100 @@ class ThrottledLoginForm(AuthenticationForm):
 
 
 class SectionSettingsForm(forms.ModelForm):
+    """A section's settings, in groups. Options the site hasn't allowed are left out."""
+
+    GROUPS = [
+        ("Check-in", ["checkin_enabled", "late_after_minutes", "late_credit"]),
+        (
+            "Check-in safeguards (optional)",
+            [
+                "confirm_checkins",
+                "one_checkin_per_device",
+                "location_check",
+                "location_latitude",
+                "location_longitude",
+                "location_radius_m",
+            ],
+        ),
+        ("Students", ["student_view"]),
+        ("Absence alert emails (optional)", ["alert_after_absences", "alert_student", "alert_advisor"]),
+        ("Gradebook", ["grade_item_name"]),
+    ]
+
     class Meta:
         model = Section
-        fields = ["checkin_enabled", "late_after_minutes", "late_credit", "grade_item_name"]
+        fields = [
+            "checkin_enabled",
+            "late_after_minutes",
+            "late_credit",
+            "confirm_checkins",
+            "one_checkin_per_device",
+            "location_check",
+            "location_latitude",
+            "location_longitude",
+            "location_radius_m",
+            "student_view",
+            "alert_after_absences",
+            "alert_student",
+            "alert_advisor",
+            "grade_item_name",
+        ]
+        labels = {"location_latitude": "Classroom latitude", "location_longitude": "Classroom longitude"}
+        help_texts = {
+            "location_latitude": "Stand in the classroom and use the button below, or type it in.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        drop = set()
+        if not settings.CHECKIN_LOCATION_ALLOWED:
+            drop |= {"location_check", "location_latitude", "location_longitude", "location_radius_m"}
+        if not settings.STUDENT_SELF_VIEW:
+            drop.add("student_view")
+        if not settings.ABSENCE_EMAILS:
+            drop |= {"alert_after_absences", "alert_student", "alert_advisor"}
+        elif not settings.ABSENCE_EMAILS_TO_ADVISORS:
+            drop.add("alert_advisor")
+        for name in drop:
+            del self.fields[name]
+
+    def groups(self):
+        out = []
+        for title, names in self.GROUPS:
+            fields = [self[n] for n in names if n in self.fields]
+            if fields:
+                out.append((title, fields))
+        return out
 
     def clean_late_credit(self):
         value = self.cleaned_data["late_credit"]
         if value < 0 or value > 1:
             raise forms.ValidationError("Enter a number from 0 to 1, such as 0.5 for half credit.")
         return value
+
+    def clean_location_radius_m(self):
+        value = self.cleaned_data["location_radius_m"]
+        if not 25 <= value <= 5000:
+            raise forms.ValidationError("Enter a distance from 25 to 5,000 metres.")
+        return value
+
+    def clean_alert_after_absences(self):
+        value = self.cleaned_data["alert_after_absences"]
+        if value is not None and value < 1:
+            raise forms.ValidationError("Enter 1 or more, or leave it empty for no emails.")
+        return value
+
+    def clean(self):
+        data = super().clean()
+        if data.get("location_check"):
+            lat, lon = data.get("location_latitude"), data.get("location_longitude")
+            if lat is None or lon is None:
+                raise forms.ValidationError("To check location, set the classroom's latitude and longitude.")
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                raise forms.ValidationError("That latitude or longitude isn't a real place.")
+        if data.get("alert_after_absences") and not (data.get("alert_student") or data.get("alert_advisor")):
+            raise forms.ValidationError("Choose who gets the absence alert, or leave the number empty.")
+        return data
 
 
 class RosterUploadForm(forms.Form):

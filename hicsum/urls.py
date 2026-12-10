@@ -22,10 +22,10 @@ urlpatterns = [
     path("meetings/<int:pk>/", views.meeting_grid, name="meeting"),
     path("meetings/<int:pk>/mark/", views.mark_update, name="mark_update"),
     path("meetings/<int:pk>/marks.json", views.meeting_marks, name="meeting_marks"),
+    path("meetings/<int:pk>/confirm/", views.confirm_checkins, name="confirm_checkins"),
     path("meetings/<int:pk>/checkin/start/", views.checkin_start, name="checkin_start"),
     path("meetings/<int:pk>/checkin/stop/", views.checkin_stop, name="checkin_stop"),
     path("meetings/<int:pk>/projector/", views.projector, name="projector"),
     path("meetings/<int:pk>/projector/state.json", views.projector_state, name="projector_state"),
     path("meetings/<int:pk>/projector/qr.svg", views.projector_qr, name="projector_qr"),
-    path("manage/last-attended/", views.last_attended, name="last_attended"),
 ]

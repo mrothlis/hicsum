@@ -5,8 +5,11 @@
 | Data | Where it comes from | Who can see it |
 |---|---|---|
 | Student name, roster ID, campus email, LMS username | Roster files | The section's instructors and teaching assistants; administrators |
+| Advisor's email (optional) | Roster files | Administrators. Used only to send absence alerts, if turned on |
 | Enrollment status and drop date | Roster files | Same |
-| One mark per class meeting (Present, Absent, Late, Excused), when a student checked in, who last changed it | The tracker | Same; each student sees their own |
+| One mark per class meeting (Present, Absent, Late, Excused), when a student checked in, who last changed it, whether it is confirmed, and (if the location check is on) pass or fail | The tracker | Same; each student sees their own, unless that view is turned off |
+| A hash of a random browser cookie, per class meeting (only with "one check-in per phone") | The tracker | Nobody; deleted when check-in closes and by the nightly job |
+| Which absence alerts were sent, when, and to whom (student, advisor) | The tracker | The section's staff; administrators |
 | A short note on a mark (optional, can be turned off) | The instructor | Same |
 | "Extra check-in time" flag | The instructor | Same. The reason is never stored |
 | Staff and student sign-in accounts | Campus sign-in or the administrator | Administrators |
@@ -15,8 +18,8 @@
 ## What is never stored
 
 Social Security numbers, grades other than the attendance score, absence
-reasons or medical notes, accommodation details, photos, GPS or location,
-device fingerprints, and students' network (IP) addresses. The web server in
+reasons or medical notes, accommodation details, photos, GPS coordinates or
+any other position, device fingerprints, and students' network (IP) addresses. The web server in
 front of the tracker (Caddy, IIS or a load balancer) keeps its own access log
 with IP addresses under its own retention; that log is outside the tracker.
 
@@ -26,8 +29,12 @@ with IP addresses under its own retention; that log is outside the tracker.
 |---|---|
 | Instructor of the section | Everything for that section, including settings and downloads |
 | Teaching assistant | Take and change attendance, see reports. No downloads or settings by default |
-| Student | Check in to their own classes, see their own record |
+| Student | Check in to their own classes, see their own record (unless the campus or instructor turns that off) |
 | Administrator (staff account) | Every section. Each time they open a section that isn't theirs, it is logged |
+
+There is deliberately no role for department chairs, advisors or the
+registrar. Advisors only receive absence alert emails, and only when the
+campus and the instructor turn that on.
 
 ## The audit trail
 
@@ -47,6 +54,40 @@ and only 10 wrong codes per meeting. Rotating codes make it much harder, not
 impossible, for a student to check in a friend who isn't there; instructors
 can spot-check.
 
+## Check-in safeguards (optional)
+
+Each is off by default and turned on per section by its instructor.
+
+- **Confirm each check-in.** Check-ins wait on the grid until the instructor
+  confirms them, and count as Absent until then.
+- **One check-in per phone or computer.** The check-in page sets a random,
+  HTTP-only cookie. The server keeps a SHA-256 hash of it with the class
+  meeting, refuses a second student from the same browser, and deletes those
+  rows when check-in closes (and nightly). It is not a fingerprint: a
+  private window gets a new cookie, so it slows proxy check-in down rather
+  than preventing it.
+- **Location check.** Needs `CHECKIN_LOCATION_ALLOWED=true` for the whole
+  site; ask your security office first. The student's browser asks permission
+  and sends its position with the code. The server compares it with the
+  classroom spot the instructor set and keeps only pass or fail on the mark;
+  the position is never stored or logged. A missing or failed location sends
+  the check-in to the instructor to confirm, rather than refusing it, because
+  phone locations indoors are often off by 50 metres or more. Only the check-in
+  and settings pages may ask for location (Permissions-Policy).
+
+## Absence alert emails (optional)
+
+Off unless the site sets `ABSENCE_EMAILS=true` and the instructor sets a
+number of absences. Advisor emails also need `ABSENCE_EMAILS_TO_ADVISORS=true`,
+the instructor's tick, and an advisor's email on the roster. Each student gets
+at most one alert per section, sent by the nightly job, and each one is in the
+audit trail. The email says how many classes were missed and nothing else
+about the student's record. Before turning on advisor emails, your registrar
+should confirm they fit your FERPA practice (advisors normally have a
+legitimate educational interest, but that is your institution's call), and
+your advising office should say whether alerts belong in an existing
+early-alert process instead.
+
 ## Retention
 
 `RETENTION_DAYS_AFTER_TERM` keeps each term's records that many days after
@@ -61,10 +102,12 @@ records officer. Deletions are recorded in the audit trail.
 Every download is named with "FERPA" and the pages tell instructors to keep
 files only where their institution allows student records.
 
-## The last-date-attended report
+## Last date attended
 
-Off by default. Before turning it on, agree with the registrar and financial
-aid whether these records are official, and what counts as attending.
+Each instructor's report shows every student's last date attended. There is
+no term-wide report for the registrar or financial aid; if those offices need
+the information, agree with them first whether this tool's records are
+official and what counts as attending.
 
 ## Open records
 

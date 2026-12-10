@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import AuditEvent, Enrollment, Mark, Meeting, Section, SectionStaff, Student, Term
+from .models import AbsenceAlert, AuditEvent, Enrollment, Mark, Meeting, Section, SectionStaff, Student, Term
 
 
 @admin.register(Term)
@@ -25,7 +25,7 @@ class SectionAdmin(admin.ModelAdmin):
 
 @admin.register(Student)
 class StudentAdmin(admin.ModelAdmin):
-    list_display = ["display_name", "campus_id", "email", "user"]
+    list_display = ["display_name", "campus_id", "email", "advisor_email", "user"]
     search_fields = ["campus_id", "first_name", "last_name", "email"]
     raw_id_fields = ["user"]
 
@@ -49,9 +49,16 @@ class MeetingAdmin(admin.ModelAdmin):
 
 @admin.register(Mark)
 class MarkAdmin(admin.ModelAdmin):
-    list_display = ["enrollment", "meeting", "status", "source", "updated_at", "updated_by"]
-    list_filter = ["status", "source"]
+    list_display = ["enrollment", "meeting", "status", "source", "confirmed", "location_ok", "updated_at", "updated_by"]
+    list_filter = ["status", "source", "confirmed"]
     raw_id_fields = ["meeting", "enrollment", "updated_by"]
+
+
+@admin.register(AbsenceAlert)
+class AbsenceAlertAdmin(admin.ModelAdmin):
+    list_display = ["enrollment", "absences", "sent_at", "to_student", "to_advisor"]
+    raw_id_fields = ["enrollment"]
+    date_hierarchy = "sent_at"
 
 
 @admin.register(AuditEvent)

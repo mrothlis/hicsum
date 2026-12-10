@@ -12,6 +12,6 @@ def site_settings(request):
         "SSO_PROTOCOL": settings.SSO_PROTOCOL,
         "SSO_BUTTON_LABEL": settings.SSO_BUTTON_LABEL,
         "LOCAL_LOGIN": settings.LOCAL_LOGIN,
-        "LAST_ATTENDED_REPORT": settings.LAST_ATTENDED_REPORT,
+        "STUDENT_SELF_VIEW": settings.STUDENT_SELF_VIEW,
         "is_attendance_admin": bool(user and is_admin(user)),
     }

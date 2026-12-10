@@ -15,7 +15,21 @@
 <section class="notice" aria-labelledby="alerts-h">
   <h2 id="alerts-h">Missed {{ streak }} or more classes in a row</h2>
   <ul>{% for t in alerts %}<li>{{ t.enrollment.student.display_name }}: {{ t.absence_streak }} absences in a row{% if t.last_attended %}, last attended {{ t.last_attended|date:"M j" }}{% endif %}</li>{% endfor %}</ul>
-  <p class="muted">Only you and others who teach this section see this. Nothing is sent to students.</p>
+  <p class="muted">Only you and others who teach this section see this list. {% if alerts_on %}Emails follow the setting below.{% else %}Nothing is sent to students.{% endif %}</p>
+</section>
+{% endif %}
+
+{% if alerts_on %}
+<section class="card-section" aria-labelledby="email-alerts-h">
+  <h2 id="email-alerts-h">Absence alert emails</h2>
+  <p class="muted">Sent overnight, once per student, after {{ section.alert_after_absences }} absence{{ section.alert_after_absences|pluralize }}{% if section.alert_student %} to the student{% endif %}{% if section.alert_advisor %}{% if section.alert_student %} and{% endif %} to their advisor, if the roster lists one{% endif %}. Fix any wrong marks today and they won't go out.</p>
+  {% if alerts_due %}<p><strong>Going out tonight:</strong> {% for a in alerts_due %}{{ a.enrollment.student.display_name }} ({{ a.totals.absent }}){% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+  {% if alerts_sent %}
+  <table class="table compact"><caption class="visually-hidden">Absence alerts already sent</caption>
+    <thead><tr><th scope="col">Student</th><th scope="col">Sent</th><th scope="col">Absences</th><th scope="col">To</th></tr></thead>
+    <tbody>{% for a in alerts_sent %}<tr><th scope="row">{{ a.enrollment.student.display_name }}</th><td>{{ a.sent_at|date:"M j" }}</td><td>{{ a.absences }}</td><td>{% if a.to_student %}Student{% endif %}{% if a.to_student and a.to_advisor %}, {% endif %}{% if a.to_advisor %}Advisor{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% elif not alerts_due %}<p>No alerts sent yet.</p>{% endif %}
 </section>
 {% endif %}
 
@@ -28,7 +42,7 @@
   {% for m in past %}
     <tr>
       <th scope="row">{{ m.date|date:"D, M j" }}</th>
-      <td>{% if m.cancelled %}Cancelled{% elif m.taken %}Taken ({{ m.marked }} marked){% else %}Not taken yet{% endif %}</td>
+      <td>{% if m.cancelled %}Cancelled{% elif m.taken %}Taken ({{ m.marked }} marked){% if m.pending %}, <strong>{{ m.pending }} check-in{{ m.pending|pluralize }} to confirm</strong>{% endif %}{% else %}Not taken yet{% endif %}</td>
       <td><a href="{% url 'hicsum:meeting' m.pk %}">Open<span class="visually-hidden"> {{ m.date|date:"F j" }}</span></a></td>
     </tr>
   {% endfor %}

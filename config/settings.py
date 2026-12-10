@@ -202,9 +202,31 @@ NOTES_ENABLED = env_bool("HICSUM_NOTES_ENABLED", True)
 NOTE_MAX_LENGTH = 200
 # Flag a student to their instructor after this many absences in a row. 0: off.
 ABSENCE_STREAK_ALERT = int(os.environ.get("ABSENCE_STREAK_ALERT", "3"))
-# Administrators' term-wide last-date-attended report. Off by default until the
-# Registrar and Financial Aid agree on what counts (see docs/security.md).
-LAST_ATTENDED_REPORT = env_bool("LAST_ATTENDED_REPORT", False)
+# Students' page with their own marks and totals. false turns it off for
+# every section; when true, each instructor can still turn it off.
+STUDENT_SELF_VIEW = env_bool("STUDENT_SELF_VIEW", True)
+# Lets instructors turn on the optional location check at check-in. Off until
+# your security office agrees (see docs/security.md, "Check-in safeguards").
+CHECKIN_LOCATION_ALLOWED = env_bool("CHECKIN_LOCATION_ALLOWED", False)
+# Absence alert emails ("early alert"). ABSENCE_EMAILS lets instructors turn
+# them on for a section; ABSENCE_EMAILS_TO_ADVISORS also lets them include the
+# student's advisor. Both need the EMAIL_* settings below. Off by default.
+ABSENCE_EMAILS = env_bool("ABSENCE_EMAILS", False)
+ABSENCE_EMAILS_TO_ADVISORS = env_bool("ABSENCE_EMAILS_TO_ADVISORS", False)
+# Outgoing mail (SMTP), from your campus mail team. Empty EMAIL_HOST: emails
+# are written to the log instead of sent, which is fine for a trial.
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
+if EMAIL_HOST:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+    EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+    EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
+    EMAIL_TIMEOUT = 30
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "").strip() or "attendance@localhost"
 # Keep each term's records this many days after the term ends, then
 # "manage.py purge_expired_terms" deletes them. 0 keeps everything. Your
 # records retention schedule decides the right value; there is no safe default.

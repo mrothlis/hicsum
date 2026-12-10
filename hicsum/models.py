@@ -2,7 +2,8 @@
 
 Attendance marks are student education records under FERPA. Store only what
 attendance needs: no Social Security numbers, no grades other than the
-attendance score, no reasons for absences, no photos and no locations. See
+attendance score, no reasons for absences, no photos and no locations (the
+optional location check keeps only pass or fail). See
 docs/security.md for the full list and who can see what.
 """
 
@@ -73,6 +74,49 @@ class Section(models.Model):
         default="Attendance",
         help_text="The grade item's name in the LMS gradebook, exactly as it appears there.",
     )
+    student_view = models.BooleanField(
+        "students see their own record",
+        default=True,
+        help_text="Students can see their own marks and totals for this section.",
+    )
+    # Optional check-in safeguards, all off by default.
+    confirm_checkins = models.BooleanField(
+        "confirm each check-in",
+        default=False,
+        help_text="Check-ins wait on the attendance grid until you confirm them. Until then they count as absent.",
+    )
+    one_checkin_per_device = models.BooleanField(
+        "one check-in per phone or computer",
+        default=False,
+        help_text="A browser that has checked in one student can't check in another for the same class meeting.",
+    )
+    location_check = models.BooleanField(
+        "check location",
+        default=False,
+        help_text="Students are asked to share their location when they check in. Only pass or fail is kept, "
+        "never where they were. A check-in that fails waits for you to confirm it.",
+    )
+    location_latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    location_longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    location_radius_m = models.PositiveIntegerField(
+        "distance allowed (metres)",
+        default=150,
+        help_text="How far from the classroom a check-in may be. Phone locations indoors are often off by 50 metres "
+        "or more.",
+    )
+    # Optional early-alert emails, off until a number is set.
+    alert_after_absences = models.PositiveSmallIntegerField(
+        "email an alert after this many absences",
+        null=True,
+        blank=True,
+        help_text="Empty: no emails. Sent overnight, once per student. Excused absences don't count.",
+    )
+    alert_student = models.BooleanField("send the alert to the student", default=True)
+    alert_advisor = models.BooleanField(
+        "also send the alert to the student's advisor",
+        default=False,
+        help_text="Only for students whose roster lists an advisor's email.",
+    )
 
     class Meta:
         ordering = ["subject", "course_number", "section_number"]
@@ -138,6 +182,9 @@ class Student(models.Model):
     email = models.EmailField(blank=True)
     lms_username = models.CharField(
         "LMS username", max_length=150, blank=True, help_text="For gradebook files when the LMS matches by username."
+    )
+    advisor_email = models.EmailField(
+        blank=True, help_text="From the roster or SIS feed. Used only for absence alerts, when they are turned on."
     )
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -241,6 +288,12 @@ class Mark(models.Model):
     note = models.CharField(max_length=200, blank=True)
     source = models.CharField(max_length=10, choices=SOURCES, default=MANUAL)
     checked_in_at = models.DateTimeField(null=True, blank=True)
+    confirmed = models.BooleanField(
+        default=True, help_text="False: a check-in waiting for the instructor. It counts as absent until confirmed."
+    )
+    location_ok = models.BooleanField(
+        null=True, blank=True, help_text="Result of the optional location check. Empty: not checked."
+    )
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
@@ -251,6 +304,42 @@ class Mark(models.Model):
 
     def __str__(self) -> str:
         return f"{self.enrollment.student}: {self.get_status_display()} on {self.meeting.date}"
+
+    @property
+    def counted_status(self) -> str:
+        """The status that counts in totals: an unconfirmed check-in counts as Absent."""
+        return self.status if self.confirmed else self.ABSENT
+
+
+class DeviceCheckin(models.Model):
+    """Which browser checked in which student, for the one-per-device safeguard.
+
+    Holds a hash of a random cookie value, never a device fingerprint. Rows are
+    deleted when check-in closes, and by the nightly job.
+    """
+
+    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, related_name="+")
+    token_hash = models.CharField(max_length=64)
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["meeting", "token_hash"], name="one_student_per_device")]
+
+
+class AbsenceAlert(models.Model):
+    """An absence alert email that was sent, so each student gets one per section."""
+
+    enrollment = models.OneToOneField(Enrollment, on_delete=models.CASCADE, related_name="absence_alert")
+    absences = models.PositiveSmallIntegerField()
+    sent_at = models.DateTimeField(default=timezone.now)
+    to_student = models.BooleanField(default=False)
+    to_advisor = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-sent_at"]
+
+    def __str__(self) -> str:
+        return f"Alert for {self.enrollment} after {self.absences} absences"
 
 
 class CheckinAttempt(models.Model):

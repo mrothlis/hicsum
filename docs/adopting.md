@@ -48,13 +48,20 @@ costs are hosting and staff time.
       before using new software, even free software (at Columbus State
       University, a CARF filed with Legal Affairs).
 - [ ] **Information security office**: data classification and a security
-      review. Hand them [security.md](security.md).
+      review. Hand them [security.md](security.md). Ask them too before
+      allowing the optional location check at check-in.
 - [ ] **Central IT**: the server, web address, HTTPS certificate, backups and
       campus sign-on.
-- [ ] **Registrar**: FERPA practice, the retention period, and whether these
-      records are official attendance records.
-- [ ] **Financial aid**: whether last-date-attended information should come
-      from here.
+- [ ] **Registrar**: FERPA practice, the retention period, whether these
+      records are official attendance records, and whether absence alert
+      emails may go to advisors.
+- [ ] **Financial aid**: whether instructors' last-date-attended information
+      should be used for their reporting (there is no term-wide report).
+- [ ] **Advising or student success office**, if you'll use absence alert
+      emails: whether alerts should feed an existing early-alert process
+      instead of, or as well as, email.
+- [ ] **Mail team**, if you'll use absence alert emails: an outgoing mail
+      server and a sender address.
 - [ ] **Accessibility office**: review the [draft report](accessibility.md)
       and the extra check-in time feature.
 - [ ] **Provost's office or faculty senate**: any attendance policy the tool

@@ -7,7 +7,7 @@ Free, open-source class attendance tracking for colleges and universities, run o
 
 > **Status: early alpha (version 0.1).** Milestones 1 and 2 of the build plan are done: the
 > standalone app with rosters, the attendance grid, student check-in, reports and gradebook
-> export. It has been tested only with fictional data, not yet in a real class or with a live
+> export, plus the optional check-in safeguards and absence alert emails. It has been tested only with fictional data, not yet in a real class or with a live
 > campus sign-in service or LMS. See [What has been tested](#what-has-been-tested).
 
 ![The attendance grid: one row per student, with Present, Absent, Late and Excused buttons, and a Save button.](docs/screenshots/attendance-grid.png)
@@ -15,6 +15,7 @@ Free, open-source class attendance tracking for colleges and universities, run o
 <p>
   <img src="docs/screenshots/projector.png" width="49%" alt="The projector view: a large six-character check-in code, a QR code, a countdown until the code changes, and how many students have checked in.">
   <img src="docs/screenshots/student-checkin.png" width="20%" alt="The student check-in page on a phone: one field for the code and a Check in button.">
+  <img src="docs/screenshots/attendance-grid-phone.png" width="20%" alt="The attendance grid on a phone: one card per student, with four large buttons for Present, Absent, Late and Excused.">
 </p>
 
 *All screenshots use fictional people.*
@@ -22,17 +23,27 @@ Free, open-source class attendance tracking for colleges and universities, run o
 ## What it does
 
 - **One-tap attendance grid.** Everyone starts as Present; tap anyone who is Absent, Late or
-  Excused. Changes save as you make them. Works with a keyboard and a screen reader.
+  Excused. Changes save as you make them. Works on a phone or a computer, with a keyboard and
+  with a screen reader.
 - **Student check-in (optional, per section).** The projector shows a six-character code and a
   QR code that change every 30 seconds. Students sign in on their phone and type or scan the
   code. Late check-ins can count as Late. Students who need more time can get it, and the
   reason is never stored here.
+- **Optional check-in safeguards.** Each instructor can turn on any of three, all off by
+  default: confirm each check-in by hand, allow one check-in per phone, or check that the
+  phone is near the classroom (only pass or fail is kept, never where the student was).
+- **Optional absence alert emails ("early alert").** After a number of absences the
+  instructor sets, an email goes to the student, and optionally to their advisor. Off by
+  default, sent overnight, once per student.
 - **Rosters without retyping.** Upload a CougarVIEW (Brightspace) grades export or any CSV with
   a student ID, see every change before saving, and keep dropped students' past attendance.
   Or have the registrar's files read every night.
 - **Reports and exports.** Per-student totals, percentage and last date attended; a full CSV;
-  and a file in Brightspace's grade import format for the gradebook.
-- **Built for student privacy.** Only the people who teach a section see it. Every view of a
+  and a file in Brightspace's grade import format for the gradebook. Attendance is reported,
+  never turned into a grade penalty automatically.
+- **Students can see their own record**, unless the campus or the instructor turns that off.
+- **Built for student privacy.** Only the people who teach a section see it: no chair,
+  advisor or registrar views. Every view of a
   report, every export and every change is in the audit trail. Records are purged on a
   schedule you set. No location tracking, photos, or reasons for absences.
 
@@ -74,13 +85,16 @@ window for the student to try check-in.
 
 ## What has been tested
 
-- 61 automated tests (permissions, rosters, the grid, check-in, reports, exports, retention,
-  single sign-on, security headers) on SQLite and PostgreSQL, with 90% code coverage.
+- 86 automated tests (permissions, rosters, the grid, check-in and its safeguards, absence
+  alert emails, reports, exports, retention, single sign-on, security headers) on SQLite and
+  PostgreSQL, with 90% code coverage.
 - Every main page in a real browser (Chromium) with axe-core's WCAG 2.1 A and AA rules and the
-  Content Security Policy, plus the full flow: take attendance, start check-in, check in as a
-  student on a phone-sized screen. All pass. Manual checks with a screen reader are still to do.
-- **Not yet tested:** a real class, a live campus sign-in service, importing the gradebook file
-  into a live Brightspace, and the install guides on a fresh server.
+  Content Security Policy, with every optional feature turned on, plus the full flow: take
+  attendance on a computer and a phone-sized screen, start check-in, check in as a student on a
+  phone, and confirm the check-in. All pass. Manual checks with a screen reader are still to do.
+- **Not yet tested:** a real class, a live campus sign-in service, a real mail server, the
+  location check on real phones in a real building, importing the gradebook file into a live
+  Brightspace, and the install guides on a fresh server.
 
 ## Provisional choices
 

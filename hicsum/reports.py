@@ -3,7 +3,8 @@
 Only meetings where attendance was taken (saved, or check-in used) and that
 weren't cancelled count. A counted meeting with no mark for an enrolled
 student counts as Absent. Excused meetings are left out of that student's
-total, so they neither help nor hurt the score.
+total, so they neither help nor hurt the score. A check-in still waiting for
+the instructor to confirm it counts as Absent until it is confirmed.
 """
 
 from __future__ import annotations
@@ -63,7 +64,7 @@ def section_totals(section: Section, include_dropped: bool = True) -> tuple[list
             if enrollment.dropped_on and meeting.date > enrollment.dropped_on:
                 continue
             mark = marks.get((enrollment.pk, meeting.pk))
-            status = mark.status if mark else Mark.ABSENT
+            status = mark.counted_status if mark else Mark.ABSENT
             if mark:
                 totals.marks[meeting.pk] = mark
             if status == Mark.PRESENT:
@@ -111,7 +112,7 @@ def full_csv(section: Section) -> str:
                 row.append("")
             else:
                 mark = t.marks.get(meeting.pk)
-                row.append(mark.status if mark else Mark.ABSENT)
+                row.append(mark.counted_status if mark else Mark.ABSENT)
         pct = t.percent(section.late_credit)
         row += [t.present, t.late, t.absent, t.excused, "" if pct is None else pct, t.last_attended or ""]
         rows.append(row)

@@ -99,6 +99,10 @@ jobs:
       DJANGO_SECRET_KEY: ci-only-Vq3kZ8pW1xR7mN4bT6yH2cJ9dF5gL0sA-ci-only-key-0123456789
       DATABASE_URL: sqlite:////tmp/browser.sqlite3
       PASSWORD: ci-Demo-pass-0123
+      # Turn on every optional feature so its settings and pages get checked too.
+      CHECKIN_LOCATION_ALLOWED: "true"
+      ABSENCE_EMAILS: "true"
+      ABSENCE_EMAILS_TO_ADVISORS: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
