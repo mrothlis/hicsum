@@ -2,7 +2,7 @@
 {% block title %}My sections{% endblock %}
 {% block content %}
 <h1>My sections</h1>
-{% if student %}<p><a href="{% url 'attendance:my_attendance' %}">See your own attendance as a student</a></p>{% endif %}
+{% if student %}<p><a href="{% url 'adsum:my_attendance' %}">See your own attendance as a student</a></p>{% endif %}
 {% if is_attendance_admin %}
 <form method="get" class="inline-form">
   <label for="term">Administrators: list every section in a term</label>
@@ -13,13 +13,13 @@
 {% if current %}
 <h2>This term</h2>
 <ul class="card-list">
-  {% for s in current %}<li class="card"><a href="{% url 'attendance:section' s.pk %}"><strong>{{ s.label }}</strong> {{ s.title }}</a><span class="muted">{{ s.term.name }}{% if s.meeting_days %} · {{ s.meeting_days }}{% if s.start_time %} {{ s.start_time|time:"g:i A" }}{% endif %}{% endif %}</span></li>{% endfor %}
+  {% for s in current %}<li class="card"><a href="{% url 'adsum:section' s.pk %}"><strong>{{ s.label }}</strong> {{ s.title }}</a><span class="muted">{{ s.term.name }}{% if s.meeting_days %} · {{ s.meeting_days }}{% if s.start_time %} {{ s.start_time|time:"g:i A" }}{% endif %}{% endif %}</span></li>{% endfor %}
 </ul>
 {% endif %}
 {% if other %}
 <h2>{% if current %}Other terms{% else %}Sections{% endif %}</h2>
 <ul class="card-list">
-  {% for s in other %}<li class="card"><a href="{% url 'attendance:section' s.pk %}"><strong>{{ s.label }}</strong> {{ s.title }}</a><span class="muted">{{ s.term.name }}</span></li>{% endfor %}
+  {% for s in other %}<li class="card"><a href="{% url 'adsum:section' s.pk %}"><strong>{{ s.label }}</strong> {{ s.title }}</a><span class="muted">{{ s.term.name }}</span></li>{% endfor %}
 </ul>
 {% endif %}
 {% if not current and not other %}

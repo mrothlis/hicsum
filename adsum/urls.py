@@ -2,7 +2,7 @@ from django.urls import path
 
 from . import views
 
-app_name = "attendance"
+app_name = "adsum"
 
 urlpatterns = [
     path("", views.home, name="home"),

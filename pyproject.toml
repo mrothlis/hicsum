@@ -3,7 +3,7 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "attendance-tracker"
+name = "adsum"
 version = "0.1.0a0"
 description = "Open-source class attendance tracking for colleges and universities (working name)."
 readme = "README.md"
@@ -11,7 +11,7 @@ license = "MIT"
 requires-python = ">=3.10"
 
 [tool.setuptools.packages.find]
-include = ["config*", "attendance*"]
+include = ["config*", "adsum*"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.test_settings"
@@ -30,10 +30,10 @@ ignore = ["S101", "S105", "S106", "S308", "E501", "DJ008", "DJ012", "SIM108"]
 "tests/*" = ["S", "B011"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["config", "attendance", "tests"]
+known-first-party = ["config", "adsum", "tests"]
 
 [tool.coverage.run]
-source = ["attendance", "config"]
+source = ["adsum", "config"]
 omit = ["*/migrations/*"]
 
 [tool.coverage.report]

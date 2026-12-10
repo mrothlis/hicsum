@@ -192,7 +192,7 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
                 raise refuse(
                     request,
                     "Campus sign-in did not send your email address",
-                    "The attendance tracker needs your email address to find your classes.",
+                    "Adsum needs your email address to find your classes.",
                     "Ask campus IT to release the email (mail) attribute to this site.",
                 )
             if not domain_allowed(identity.email):

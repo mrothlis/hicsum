@@ -38,7 +38,7 @@ def _meeting_access(request, pk: int, **kwargs):
 
 def _checkin_url(request) -> str:
     base = settings.SITE_URL or request.build_absolute_uri("/").rstrip("/")
-    return base + reverse("attendance:checkin")
+    return base + reverse("adsum:checkin")
 
 
 # --- Home ---------------------------------------------------------------------
@@ -49,7 +49,7 @@ def home(request):
     sections = list(staff_sections(request.user))
     student = _student_for(request.user)
     if not sections and student is not None and not is_admin(request.user):
-        return redirect("attendance:my_attendance")
+        return redirect("adsum:my_attendance")
     today = timezone.localdate()
     term_filter = request.GET.get("term", "")
     if is_admin(request.user) and term_filter:
@@ -59,7 +59,7 @@ def home(request):
     other = [s for s in sections if s not in current]
     return render(
         request,
-        "attendance/home.html",
+        "adsum/home.html",
         {
             "current": current,
             "other": other,
@@ -84,7 +84,7 @@ def section_detail(request, pk: int):
     _, totals = reports.section_totals(section, include_dropped=False)
     return render(
         request,
-        "attendance/section.html",
+        "adsum/section.html",
         {
             "access": access,
             "section": section,
@@ -108,8 +108,8 @@ def section_settings(request, pk: int):
         form.save()
         audit.record("section.settings_changed", request.user, section, fields=",".join(form.changed_data))
         messages.success(request, "Section settings saved.")
-        return redirect("attendance:section", pk=section.pk)
-    return render(request, "attendance/section_settings.html", {"access": access, "section": section, "form": form})
+        return redirect("adsum:section", pk=section.pk)
+    return render(request, "adsum/section_settings.html", {"access": access, "section": section, "form": form})
 
 
 @login_required
@@ -125,7 +125,7 @@ def create_meetings(request, pk: int):
         messages.success(request, f"Added {len(new)} class meetings from the section's schedule.")
     else:
         messages.info(request, "Every scheduled class meeting is already listed.")
-    return redirect("attendance:section", pk=section.pk)
+    return redirect("adsum:section", pk=section.pk)
 
 
 @login_required
@@ -135,10 +135,10 @@ def add_meeting(request, pk: int):
     form = AddMeetingForm(request.POST)
     if not form.is_valid():
         messages.error(request, "Enter a date for the new class meeting.")
-        return redirect("attendance:section", pk=pk)
+        return redirect("adsum:section", pk=pk)
     meeting = Meeting.objects.create(section=access.section, date=form.cleaned_data["date"])
     audit.record("meeting.added", request.user, access.section, date=meeting.date)
-    return redirect("attendance:meeting", pk=meeting.pk)
+    return redirect("adsum:meeting", pk=meeting.pk)
 
 
 @login_required
@@ -150,7 +150,7 @@ def take_today(request, pk: int):
     if meeting is None:
         meeting = Meeting.objects.create(section=access.section, date=today)
         audit.record("meeting.added", request.user, access.section, date=today)
-    return redirect("attendance:meeting", pk=meeting.pk)
+    return redirect("adsum:meeting", pk=meeting.pk)
 
 
 # --- Taking attendance -------------------------------------------------------------
@@ -186,22 +186,22 @@ def meeting_grid(request, pk: int):
                 meeting.section,
                 date=meeting.date,
             )
-            return redirect("attendance:meeting", pk=meeting.pk)
+            return redirect("adsum:meeting", pk=meeting.pk)
         if action == "delete" and not meeting.marks.exists():
             section_pk = meeting.section_id
             audit.record("meeting.deleted", request.user, meeting.section, date=meeting.date)
             meeting.delete()
             messages.success(request, "Class meeting removed.")
-            return redirect("attendance:section", pk=section_pk)
+            return redirect("adsum:section", pk=section_pk)
         changed = _save_grid(request, meeting)
         messages.success(request, f"Attendance saved for {meeting.date:%A, %B} {meeting.date.day}.")
         audit.record("marks.saved", request.user, meeting.section, date=meeting.date, changed=changed)
-        return redirect("attendance:meeting", pk=meeting.pk)
+        return redirect("adsum:meeting", pk=meeting.pk)
     rows = _grid_rows(meeting)
     counts = {code: sum(1 for r in rows if r["status"] == code) for code, _ in STATUS_CHOICES}
     return render(
         request,
-        "attendance/meeting.html",
+        "adsum/meeting.html",
         {
             "meeting": meeting,
             "section": meeting.section,
@@ -295,12 +295,12 @@ def checkin_start(request, pk: int):
     meeting, access = _meeting_access(request, pk)
     if not meeting.section.checkin_enabled:
         messages.error(request, "Turn on student check-in in the section's settings first.")
-        return redirect("attendance:meeting", pk=meeting.pk)
+        return redirect("adsum:meeting", pk=meeting.pk)
     if meeting.cancelled:
         raise PermissionDenied("This class meeting is cancelled.")
     meeting.open_checkin()
     audit.record("checkin.opened", request.user, meeting.section, date=meeting.date)
-    return redirect("attendance:projector", pk=meeting.pk)
+    return redirect("adsum:projector", pk=meeting.pk)
 
 
 @login_required
@@ -316,7 +316,7 @@ def checkin_stop(request, pk: int):
         checked_in=meeting.marks.filter(source=Mark.CHECKIN).count(),
     )
     messages.success(request, "Check-in closed. Students who didn't check in show as Absent until you save.")
-    return redirect("attendance:meeting", pk=meeting.pk)
+    return redirect("adsum:meeting", pk=meeting.pk)
 
 
 @login_required
@@ -324,7 +324,7 @@ def projector(request, pk: int):
     meeting, _ = _meeting_access(request, pk)
     return render(
         request,
-        "attendance/projector.html",
+        "adsum/projector.html",
         {
             "meeting": meeting,
             "section": meeting.section,
@@ -405,15 +405,15 @@ def _open_meetings_for(student: Student):
 def student_checkin(request):
     student = _student_for(request.user)
     if student is None:
-        return render(request, "attendance/checkin_not_student.html", status=403)
+        return render(request, "adsum/checkin_not_student.html", status=403)
     form = CheckinForm(request.POST or None, initial={"code": request.GET.get("code", "")[:12]})
     result = None
     if request.method == "POST" and form.is_valid():
         result = _try_checkin(request, student, form.cleaned_data["code"])
         if result["ok"]:
-            return render(request, "attendance/checkin_done.html", result)
+            return render(request, "adsum/checkin_done.html", result)
         form.add_error("code", result["message"])
-    return render(request, "attendance/checkin.html", {"form": form, "student": student})
+    return render(request, "adsum/checkin.html", {"form": form, "student": student})
 
 
 def _try_checkin(request, student: Student, code: str) -> dict:
@@ -483,7 +483,7 @@ def _record_checkin(request, meeting: Meeting, enrollment: Enrollment) -> dict:
 def my_attendance(request):
     student = _student_for(request.user)
     if student is None:
-        return redirect("attendance:home")
+        return redirect("adsum:home")
     items = []
     for enrollment in student.enrollments.select_related("section__term").order_by("-section__term__start_date"):
         meetings, totals = reports.section_totals(enrollment.section)
@@ -502,7 +502,7 @@ def my_attendance(request):
                 "percent": mine.percent(enrollment.section.late_credit),
             }
         )
-    return render(request, "attendance/my_attendance.html", {"student": student, "items": items})
+    return render(request, "adsum/my_attendance.html", {"student": student, "items": items})
 
 
 # --- Rosters ---------------------------------------------------------------------------------
@@ -526,10 +526,10 @@ def roster(request, pk: int):
             on=enrollment.extended_checkin,
         )
         messages.success(request, f"Saved for {enrollment.student.display_name}.")
-        return redirect("attendance:roster", pk=section.pk)
+        return redirect("adsum:roster", pk=section.pk)
     return render(
         request,
-        "attendance/roster.html",
+        "adsum/roster.html",
         {
             "access": access,
             "section": section,
@@ -549,7 +549,7 @@ def roster_upload(request, pk: int):
     if not form.is_valid():
         return render(
             request,
-            "attendance/roster.html",
+            "adsum/roster.html",
             {
                 "access": access,
                 "section": section,
@@ -563,7 +563,7 @@ def roster_upload(request, pk: int):
     if not parsed.rows:
         for error in parsed.errors:
             messages.error(request, error)
-        return redirect("attendance:roster", pk=section.pk)
+        return redirect("adsum:roster", pk=section.pk)
     request.session[SESSION_KEY] = {
         "section": section.pk,
         "complete": complete,
@@ -572,7 +572,7 @@ def roster_upload(request, pk: int):
     changes = rosters.preview(section, parsed.rows, complete)
     return render(
         request,
-        "attendance/roster_preview.html",
+        "adsum/roster_preview.html",
         {"access": access, "section": section, "changes": changes, "parsed": parsed, "complete": complete},
     )
 
@@ -584,7 +584,7 @@ def roster_confirm(request, pk: int):
     data = request.session.pop(SESSION_KEY, None)
     if not data or data.get("section") != access.section.pk:
         messages.error(request, "That upload has expired. Please upload the file again.")
-        return redirect("attendance:roster", pk=pk)
+        return redirect("adsum:roster", pk=pk)
     rows = [rosters.RosterRow(**r) for r in data["rows"]]
     changes = rosters.apply(access.section, rows, data["complete"])
     audit.record(
@@ -600,7 +600,7 @@ def roster_confirm(request, pk: int):
         f"Roster updated: {len(changes.added)} added, {len(changes.returning)} back, "
         f"{len(changes.dropped)} marked dropped, {changes.unchanged} unchanged.",
     )
-    return redirect("attendance:roster", pk=pk)
+    return redirect("adsum:roster", pk=pk)
 
 
 # --- Reports and exports ----------------------------------------------------------------------
@@ -624,7 +624,7 @@ def report(request, pk: int):
         rows.append({"t": t, "cells": cells, "percent": t.percent(section.late_credit)})
     return render(
         request,
-        "attendance/report.html",
+        "adsum/report.html",
         {
             "access": access,
             "section": section,
@@ -662,7 +662,7 @@ def export_grades(request, pk: int):
     form = GradeExportForm(request.POST)
     if not form.is_valid():
         messages.error(request, "Choose a score type and an identifier.")
-        return redirect("attendance:report", pk=pk)
+        return redirect("adsum:report", pk=pk)
     score, identifier = form.cleaned_data["score"], form.cleaned_data["identifier"]
     audit.record("export.grades", request.user, access.section, score=score, identifier=identifier)
     content = reports.d2l_grade_csv(access.section, score, identifier)
@@ -716,4 +716,4 @@ def last_attended(request):
                     ]
                 )
             return _download(reports._csv(lines), f"last-attended-{term.code}-FERPA.csv")
-    return render(request, "attendance/last_attended.html", {"terms": Term.objects.all(), "term": term, "rows": rows})
+    return render(request, "adsum/last_attended.html", {"terms": Term.objects.all(), "term": term, "rows": rows})

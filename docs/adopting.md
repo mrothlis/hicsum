@@ -1,7 +1,7 @@
 # For decision makers
 
 A short brief for provosts, registrars, deans and CIOs deciding whether to
-pilot the attendance tracker.
+pilot Adsum.
 
 ## What it does
 

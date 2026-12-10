@@ -1,5 +1,5 @@
 {
-  "name": "attendance-browser-checks",
+  "name": "adsum-browser-checks",
   "private": true,
   "description": "Accessibility (axe-core, WCAG 2.1 AA) and Content Security Policy checks in a real browser.",
   "scripts": { "check": "node check_pages.js" },

@@ -1,4 +1,4 @@
-# Attendance tracker documentation
+# Adsum documentation
 
 Written for people with little systems experience: plain words, every step
 spelled out.

@@ -7,7 +7,7 @@ HTTPS. Plan on about an hour the first time.
 
 - An Ubuntu Server 24.04 virtual machine: 2 CPU cores, 4 GB of memory, 40 GB
   of disk. You'll type commands on it over SSH as a user who can use `sudo`.
-- A web address for the site, such as `attendance.example.edu`, with its DNS
+- A web address for the site, such as `adsum.example.edu`, with its DNS
   pointing at the server. Ask whoever runs your campus DNS.
 - Ports 80 and 443 open to the server, for HTTPS.
 - Your security office's agreement that this server may hold student records.
@@ -44,8 +44,8 @@ Set at least:
 | `DJANGO_SECRET_KEY` | the first random value |
 | `POSTGRES_PASSWORD` | the second random value |
 | `DJANGO_SUPERUSER_PASSWORD` | the third random value (your first administrator's password) |
-| `DJANGO_ALLOWED_HOSTS`, `SITE_ADDRESS` | your web address, such as `attendance.example.edu` |
-| `DJANGO_CSRF_TRUSTED_ORIGINS`, `ATTENDANCE_SITE_URL` | the same address with `https://` in front |
+| `DJANGO_ALLOWED_HOSTS`, `SITE_ADDRESS` | your web address, such as `adsum.example.edu` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS`, `ADSUM_SITE_URL` | the same address with `https://` in front |
 | `TIME_ZONE` | your time zone, such as `America/New_York` |
 
 For HTTPS: `HTTPS_MODE=automatic` gets a free Let's Encrypt certificate (the

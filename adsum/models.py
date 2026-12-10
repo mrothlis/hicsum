@@ -1,4 +1,4 @@
-"""What the attendance tracker stores.
+"""What Adsum stores.
 
 Attendance marks are student education records under FERPA. Store only what
 attendance needs: no Social Security numbers, no grades other than the

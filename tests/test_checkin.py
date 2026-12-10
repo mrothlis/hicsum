@@ -5,8 +5,8 @@ import pytest
 from django.test import override_settings
 from django.utils import timezone
 
-from attendance import checkin
-from attendance.models import CheckinAttempt, Mark, Meeting
+from adsum import checkin
+from adsum.models import CheckinAttempt, Mark, Meeting
 from tests.conftest import client_for
 
 

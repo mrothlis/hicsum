@@ -1,4 +1,4 @@
-"""Django settings for the attendance tracker.
+"""Django settings for Adsum.
 
 Every deployment-specific value comes from an environment variable, so the
 same code and container image run at any institution and on any host
@@ -33,7 +33,7 @@ def load_env_file(path: Path) -> None:
         os.environ.setdefault(name, value)
 
 
-load_env_file(Path(os.environ.get("ATTENDANCE_ENV_FILE", BASE_DIR / ".env")))
+load_env_file(Path(os.environ.get("ADSUM_ENV_FILE", BASE_DIR / ".env")))
 
 
 def env_bool(name: str, default: bool = False) -> bool:
@@ -69,7 +69,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "attendance",
+    "adsum",
     # Campus single sign-on (see config/sso.py and docs/single-sign-on.md).
     "allauth",
     "allauth.account",
@@ -80,9 +80,9 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     # Answers /healthz before the host check, for load balancers and cloud
     # platforms that probe the container by IP address.
-    "attendance.health.HealthCheckMiddleware",
+    "adsum.health.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
-    "attendance.security_headers.SecurityHeadersMiddleware",
+    "adsum.security_headers.SecurityHeadersMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -106,7 +106,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                "attendance.context_processors.site_settings",
+                "adsum.context_processors.site_settings",
             ],
         },
     },
@@ -149,7 +149,7 @@ if DEBUG:
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "attendance:home"
+LOGIN_REDIRECT_URL = "adsum:home"
 LOGOUT_REDIRECT_URL = "login"
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
@@ -182,12 +182,12 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 
 # --- Attendance -------------------------------------------------------------
 # Shown in the page header and on printed reports.
-SITE_NAME = os.environ.get("ATTENDANCE_SITE_NAME", "Attendance").strip() or "Attendance"
-INSTITUTION_NAME = os.environ.get("ATTENDANCE_INSTITUTION_NAME", "").strip()
-# The site's public address, such as https://attendance.example.edu. Used in the
+SITE_NAME = os.environ.get("ADSUM_SITE_NAME", "Adsum").strip() or "Adsum"
+INSTITUTION_NAME = os.environ.get("ADSUM_INSTITUTION_NAME", "").strip()
+# The site's public address, such as https://adsum.example.edu. Used in the
 # QR code and the short check-in address on the projector. Empty: taken from
 # each request.
-SITE_URL = os.environ.get("ATTENDANCE_SITE_URL", "").strip().rstrip("/")
+SITE_URL = os.environ.get("ADSUM_SITE_URL", "").strip().rstrip("/")
 # How often the check-in code changes, in seconds. The code just before the
 # current one is also accepted, so a student typing as it changes still gets in.
 CHECKIN_CODE_SECONDS = int(os.environ.get("CHECKIN_CODE_SECONDS", "30"))
@@ -198,7 +198,7 @@ CHECKIN_EXTENDED_MINUTES = int(os.environ.get("CHECKIN_EXTENDED_MINUTES", "10"))
 # Wrong codes one student may try for one class meeting.
 CHECKIN_MAX_ATTEMPTS = int(os.environ.get("CHECKIN_MAX_ATTEMPTS", "10"))
 # Short notes on a mark. false hides the note field everywhere.
-NOTES_ENABLED = env_bool("ATTENDANCE_NOTES_ENABLED", True)
+NOTES_ENABLED = env_bool("ADSUM_NOTES_ENABLED", True)
 NOTE_MAX_LENGTH = 200
 # Flag a student to their instructor after this many absences in a row. 0: off.
 ABSENCE_STREAK_ALERT = int(os.environ.get("ABSENCE_STREAK_ALERT", "3"))
@@ -224,7 +224,7 @@ LOGGING = {
     "disable_existing_loggers": False,
     "formatters": {
         "text": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
-        "json": {"()": "attendance.log_format.JSONFormatter"},
+        "json": {"()": "adsum.log_format.JSONFormatter"},
     },
     "handlers": {
         "console": {
@@ -250,11 +250,11 @@ LOGGING = {
     "root": {"handlers": _log_handlers, "level": LOG_LEVEL},
     "loggers": {
         "django": {"level": "WARNING"},
-        "attendance.audit": {"level": "INFO"},
+        "adsum.audit": {"level": "INFO"},
     },
 }
 
-# Sign-in throttling for username and password sign-in (attendance/forms.py).
+# Sign-in throttling for username and password sign-in (adsum/forms.py).
 LOGIN_MAX_FAILURES = int(os.environ.get("LOGIN_MAX_FAILURES", "10"))
 LOGIN_LOCKOUT_MINUTES = int(os.environ.get("LOGIN_LOCKOUT_MINUTES", "15"))
 
@@ -268,8 +268,8 @@ globals().update(_sso.build())
 if SSO_PROTOCOL == "saml":  # noqa: F821 (set by the line above)
     INSTALLED_APPS.append("allauth.socialaccount.providers.saml")
 
-SOCIALACCOUNT_ADAPTER = "attendance.sso.SocialAccountAdapter"
-ACCOUNT_ADAPTER = "attendance.sso.AccountAdapter"
+SOCIALACCOUNT_ADAPTER = "adsum.sso.SocialAccountAdapter"
+ACCOUNT_ADAPTER = "adsum.sso.AccountAdapter"
 SOCIALACCOUNT_ONLY = True
 ACCOUNT_EMAIL_VERIFICATION = "none"
 SOCIALACCOUNT_EMAIL_VERIFICATION = "none"

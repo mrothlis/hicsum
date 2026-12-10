@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Roster · {{ section.label }}{% endblock %}
 {% block content %}
-{% include "attendance/_section_head.html" %}
-{% include "attendance/_section_nav.html" with tab="roster" %}
+{% include "adsum/_section_head.html" %}
+{% include "adsum/_section_nav.html" with tab="roster" %}
 <h2>Roster</h2>
 <section class="card-section" aria-labelledby="upload-h">
   <h3 id="upload-h">Upload or update the roster</h3>
   <p class="muted">A CougarVIEW grades export with Org Defined ID, Username, First Name, Last Name and Email works, and so does a class list from the registrar. You'll see every change before anything is saved.</p>
-  <form method="post" action="{% url 'attendance:roster_upload' section.pk %}" enctype="multipart/form-data" class="stack" novalidate>
+  <form method="post" action="{% url 'adsum:roster_upload' section.pk %}" enctype="multipart/form-data" class="stack" novalidate>
     {% csrf_token %}
-    {% include "attendance/_form_fields.html" %}
+    {% include "adsum/_form_fields.html" %}
     <p><button type="submit" class="button primary">Check the file</button></p>
   </form>
 </section>

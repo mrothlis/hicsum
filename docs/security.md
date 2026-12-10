@@ -32,7 +32,7 @@ with IP addresses under its own retention; that log is outside the tracker.
 ## The audit trail
 
 Kept in the database (*Admin, Audit events*, read-only) and written to the
-`attendance.audit` log. It records who did it, when, and for which section:
+`adsum.audit` log. It records who did it, when, and for which section:
 sign-in account changes, roster imports, every saved or changed mark, check-in
 opened and closed, student check-ins, every report view and every download,
 and administrators opening other people's sections.

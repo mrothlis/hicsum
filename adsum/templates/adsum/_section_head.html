@@ -1,3 +1,3 @@
-<p class="breadcrumb"><a href="{% url 'attendance:home' %}">My sections</a></p>
+<p class="breadcrumb"><a href="{% url 'adsum:home' %}">My sections</a></p>
 <h1>{{ section.label }} <span class="subtitle">{{ section.title }}</span></h1>
 <p class="muted">{{ section.term.name }} · Section ID {{ section.external_id }}{% if section.meeting_days %} · {{ section.meeting_days }}{% if section.start_time %} {{ section.start_time|time:"g:i A" }}{% endif %}{% endif %}{% if access.role == "admin" %} · <strong>Viewing as administrator (logged)</strong>{% endif %}</p>

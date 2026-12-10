@@ -7,8 +7,8 @@ import pytest
 from django.core.management import call_command
 from django.test import override_settings
 
-from attendance import reports
-from attendance.models import Mark, Meeting, Student, Term
+from adsum import reports
+from adsum.models import Mark, Meeting, Student, Term
 
 
 @pytest.fixture

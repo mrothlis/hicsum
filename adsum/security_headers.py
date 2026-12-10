@@ -9,7 +9,7 @@ sends X-Frame-Options. This adds the two it does not:
   Pages shown inside the LMS (LTI) say which LMS may frame them by setting
   ``response.csp_frame_ancestors``; everything else may be framed only by
   this site.
-* Permissions-Policy turns off browser features the attendance tracker never uses
+* Permissions-Policy turns off browser features Adsum never uses
   (camera, microphone, location, payments, USB). Students scan the
   check-in QR code with their phone's own camera app, not with this site.
 

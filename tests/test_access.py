@@ -1,6 +1,6 @@
 import pytest
 
-from attendance.models import AuditEvent, Meeting
+from adsum.models import AuditEvent, Meeting
 from tests.conftest import client_for
 
 

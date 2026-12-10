@@ -2,8 +2,8 @@ from datetime import date
 
 import pytest
 
-from attendance import rosters
-from attendance.models import Enrollment, Mark, Meeting, Section, SectionStaff, Student
+from adsum import rosters
+from adsum.models import Enrollment, Mark, Meeting, Section, SectionStaff, Student
 from tests.conftest import client_for
 
 D2L_EXPORT = (

@@ -1,27 +1,27 @@
 {% extends "base.html" %}{% load static %}
 {% block title %}{{ meeting.date|date:"M j" }} · {{ section.label }}{% endblock %}
 {% block content %}
-{% include "attendance/_section_head.html" %}
-<p class="breadcrumb"><a href="{% url 'attendance:section' section.pk %}">All class meetings</a></p>
+{% include "adsum/_section_head.html" %}
+<p class="breadcrumb"><a href="{% url 'adsum:section' section.pk %}">All class meetings</a></p>
 <h2>Attendance for {{ meeting.date|date:"l, F j" }}{% if meeting.cancelled %} (cancelled){% endif %}</h2>
 
 {% if section.checkin_enabled and not meeting.cancelled %}
 <div class="checkin-bar">
   {% if checkin_open %}
     <p><strong>Check-in is open.</strong> New check-ins appear below as they arrive.</p>
-    <a class="button" href="{% url 'attendance:projector' meeting.pk %}">Show the code</a>
-    <form method="post" action="{% url 'attendance:checkin_stop' meeting.pk %}" class="inline">{% csrf_token %}<button type="submit" class="button">Close check-in</button></form>
+    <a class="button" href="{% url 'adsum:projector' meeting.pk %}">Show the code</a>
+    <form method="post" action="{% url 'adsum:checkin_stop' meeting.pk %}" class="inline">{% csrf_token %}<button type="submit" class="button">Close check-in</button></form>
   {% else %}
-    <form method="post" action="{% url 'attendance:checkin_start' meeting.pk %}" class="inline">{% csrf_token %}<button type="submit" class="button primary">Start student check-in</button></form>
+    <form method="post" action="{% url 'adsum:checkin_start' meeting.pk %}" class="inline">{% csrf_token %}<button type="submit" class="button primary">Start student check-in</button></form>
     <span class="muted">Shows a rotating code and QR code for the projector.</span>
   {% endif %}
 </div>
 {% endif %}
 
 {% if not rows %}
-<p>No students are enrolled. <a href="{% url 'attendance:roster' section.pk %}">Upload a roster</a>.</p>
+<p>No students are enrolled. <a href="{% url 'adsum:roster' section.pk %}">Upload a roster</a>.</p>
 {% elif not meeting.cancelled %}
-<form method="post" id="grid-form" data-mark-url="{% url 'attendance:mark_update' meeting.pk %}" data-poll-url="{% url 'attendance:meeting_marks' meeting.pk %}" data-taken="{{ meeting.taken|yesno:'1,0' }}" data-checkin-open="{{ checkin_open|yesno:'1,0' }}">
+<form method="post" id="grid-form" data-mark-url="{% url 'adsum:mark_update' meeting.pk %}" data-poll-url="{% url 'adsum:meeting_marks' meeting.pk %}" data-taken="{{ meeting.taken|yesno:'1,0' }}" data-checkin-open="{{ checkin_open|yesno:'1,0' }}">
   {% csrf_token %}
   <div class="grid-tools">
     <button type="button" class="button js-only" id="all-present">Mark everyone present</button>
@@ -68,4 +68,4 @@
   <p class="muted">Cancelled meetings don't count towards anyone's attendance.</p>
 </details>
 {% endblock %}
-{% block scripts %}<script src="{% static 'attendance/grid.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'adsum/grid.js' %}" defer></script>{% endblock %}

@@ -4,7 +4,7 @@
 {% block header %}{% endblock %}
 {% block footer %}{% endblock %}
 {% block content %}
-<div id="projector" data-state-url="{% url 'attendance:projector_state' meeting.pk %}" data-qr-url="{% url 'attendance:projector_qr' meeting.pk %}">
+<div id="projector" data-state-url="{% url 'adsum:projector_state' meeting.pk %}" data-qr-url="{% url 'adsum:projector_qr' meeting.pk %}">
   <h1>{{ section.label }} check-in</h1>
   {% if open %}
   <div class="projector-body">
@@ -14,7 +14,7 @@
       <p class="countdown"><span id="seconds">{{ seconds_left }}</span> seconds until the code changes</p>
     </div>
     <div class="projector-qr">
-      <img id="qr" src="{% url 'attendance:projector_qr' meeting.pk %}" alt="QR code that opens the check-in page with today's code" width="360" height="360">
+      <img id="qr" src="{% url 'adsum:projector_qr' meeting.pk %}" alt="QR code that opens the check-in page with today's code" width="360" height="360">
       <p>Or scan with your phone's camera</p>
     </div>
   </div>
@@ -23,9 +23,9 @@
   <p class="code-closed" id="closed-msg">Check-in is closed.</p>
   {% endif %}
   <div class="projector-controls">
-    <a class="button" href="{% url 'attendance:meeting' meeting.pk %}">Back to attendance</a>
-    {% if open %}<form method="post" action="{% url 'attendance:checkin_stop' meeting.pk %}" class="inline">{% csrf_token %}<button type="submit" class="button">Close check-in</button></form>{% endif %}
+    <a class="button" href="{% url 'adsum:meeting' meeting.pk %}">Back to attendance</a>
+    {% if open %}<form method="post" action="{% url 'adsum:checkin_stop' meeting.pk %}" class="inline">{% csrf_token %}<button type="submit" class="button">Close check-in</button></form>{% endif %}
   </div>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'attendance/projector.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'adsum/projector.js' %}" defer></script>{% endblock %}

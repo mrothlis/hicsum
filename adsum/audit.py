@@ -1,7 +1,7 @@
 """The audit trail: who looked at or changed student records.
 
 Each event is kept in the database (Admin, Audit events) and written to the
-"attendance.audit" logger, so a campus log system can collect it too.
+"adsum.audit" logger, so a campus log system can collect it too.
 Student network addresses are never recorded.
 """
 
@@ -11,7 +11,7 @@ import logging
 
 from .models import AuditEvent
 
-log = logging.getLogger("attendance.audit")
+log = logging.getLogger("adsum.audit")
 
 
 def record(action: str, user=None, section=None, **detail) -> AuditEvent:

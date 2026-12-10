@@ -3,7 +3,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from attendance import audit, rosters
+from adsum import audit, rosters
 
 FILES = ["terms.csv", "sections.csv", "enrollments.csv", "staff.csv"]
 
