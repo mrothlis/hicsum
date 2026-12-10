@@ -17,7 +17,7 @@ from decimal import Decimal
 
 from django.conf import settings
 
-from .models import Enrollment, Mark, Meeting, Section
+from .models import Enrollment, Mark, Meeting, Section, Term
 
 
 @dataclass
@@ -149,3 +149,159 @@ def d2l_grade_csv(section: Section, score: str = SCORE_PERCENT, identifier: str 
         # see docs/lms.md, "Check the gradebook file in a test course".
         rows.append([f"#{ident}", value, "#"])
     return _csv(rows)
+
+
+# --- Term-wide reports for administrators --------------------------------------------------
+#
+# Faculty use is voluntary, so a student's courses split in two: courses whose
+# instructor uses Hicsum, where absence means absence, and courses that don't,
+# where Hicsum knows nothing. A section counts as using Hicsum once attendance
+# has been taken at least once this term (see in_use). Reports never show a
+# course that isn't using Hicsum as missed or "never attended".
+#
+# Hicsum only knows about sections and enrollments it has been given. For every
+# student's full schedule, load the registrar's nightly files (docs/rosters.md);
+# otherwise courses no instructor uploaded a roster for are simply missing.
+
+
+def in_use(counted_meeting_count: int) -> bool:
+    return counted_meeting_count > 0
+
+
+@dataclass
+class CourseLine:
+    section: Section
+    in_use: bool
+    totals: StudentTotals
+
+    @property
+    def enrollment(self) -> Enrollment:
+        return self.totals.enrollment
+
+    @property
+    def last_attended(self) -> date | None:
+        return self.totals.last_attended if self.in_use else None
+
+    @property
+    def never_attended(self) -> bool:
+        return bool(self.in_use and self.totals.counted and not self.totals.last_attended)
+
+
+@dataclass
+class StudentLine:
+    student: object
+    courses: list[CourseLine] = field(default_factory=list)
+
+    @property
+    def tracked(self) -> list[CourseLine]:
+        return [c for c in self.courses if c.in_use]
+
+    @property
+    def untracked(self) -> list[CourseLine]:
+        return [c for c in self.courses if not c.in_use]
+
+    @property
+    def last_attended(self) -> date | None:
+        dates = [c.last_attended for c in self.tracked if c.last_attended]
+        return max(dates) if dates else None
+
+
+@dataclass
+class TermReport:
+    term: Term
+    sections: list[tuple[Section, int]]  # (section, counted meetings)
+    rows: list[CourseLine]  # one per enrollment
+    students: list[StudentLine]
+
+    @property
+    def sections_in_use(self) -> list[Section]:
+        return [s for s, n in self.sections if in_use(n)]
+
+    @property
+    def sections_not_in_use(self) -> list[Section]:
+        return [s for s, n in self.sections if not in_use(n)]
+
+
+def term_report(term: Term) -> TermReport:
+    sections, rows = [], []
+    by_student: dict[int, StudentLine] = {}
+    for section in term.sections.all():
+        meetings, totals = section_totals(section)
+        used = in_use(len(meetings))
+        sections.append((section, len(meetings)))
+        for t in totals:
+            line = CourseLine(section, used, t)
+            rows.append(line)
+            student = t.enrollment.student
+            by_student.setdefault(student.pk, StudentLine(student)).courses.append(line)
+    rows.sort(key=lambda c: (c.section.label, c.section.external_id))
+    students = sorted(by_student.values(), key=lambda s: (s.student.last_name, s.student.first_name, s.student.pk))
+    return TermReport(term, sections, rows, students)
+
+
+NOT_IN_USE = "Not using Hicsum"
+
+
+def term_course_csv(report: TermReport) -> str:
+    header = [
+        "Term",
+        "Section ID",
+        "Course",
+        "Course uses Hicsum",
+        "Student ID",
+        "Last name",
+        "First name",
+        "Enrollment",
+        "Dropped on",
+        "Last attended",
+        "Never attended",
+    ]
+    out = [header]
+    for c in report.rows:
+        e = c.enrollment
+        s = e.student
+        out.append(
+            [
+                report.term.code,
+                c.section.external_id,
+                c.section.label,
+                "yes" if c.in_use else "no",
+                s.campus_id,
+                s.last_name,
+                s.first_name,
+                e.get_status_display(),
+                e.dropped_on or "",
+                (c.last_attended or "") if c.in_use else NOT_IN_USE,
+                ("yes" if c.never_attended else "") if c.in_use else NOT_IN_USE,
+            ]
+        )
+    return _csv(out)
+
+
+def term_student_csv(report: TermReport) -> str:
+    header = [
+        "Term",
+        "Student ID",
+        "Last name",
+        "First name",
+        "Courses using Hicsum",
+        "Last attended (any course using Hicsum)",
+        "Courses using Hicsum, never attended",
+        "Courses not using Hicsum",
+    ]
+    out = [header]
+    for line in report.students:
+        s = line.student
+        out.append(
+            [
+                report.term.code,
+                s.campus_id,
+                s.last_name,
+                s.first_name,
+                "; ".join(f"{c.section.label} ({c.last_attended or 'never'})" for c in line.tracked),
+                line.last_attended or "",
+                "; ".join(c.section.label for c in line.tracked if c.never_attended),
+                "; ".join(c.section.label for c in line.untracked),
+            ]
+        )
+    return _csv(out)

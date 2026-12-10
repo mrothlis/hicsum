@@ -18,6 +18,9 @@ First working version: milestones 1 and 2 of the build plan.
     term-wide last-date-attended report is always available to them (the
     `LAST_ATTENDED_REPORT` switch is gone).
   - Its own look, and an attendance grid made for phones.
+  - Faculty use is voluntary: the administrators' last-date-attended report
+    says which of each student's courses use Hicsum and which don't, by
+    student or by course, and never shows a course not using it as missed.
 - Renamed from the working name "attendance tracker" to Hicsum (package
   `hicsum`, settings `HICSUM_*`). The name is pending Legal Affairs clearance
   and a USPTO trademark search.

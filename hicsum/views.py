@@ -782,45 +782,25 @@ def export_grades(request, pk: int):
 
 @user_passes_test(is_admin)
 def last_attended(request):
-    """Administrators only: every student's last date attended, for a whole term."""
+    """Administrators only: last date attended for a whole term, by course or by student.
+
+    Faculty use is voluntary, so each course says whether it uses Hicsum; a
+    course that doesn't is never shown as missed (see reports.term_report).
+    """
     term = Term.objects.filter(code=request.GET.get("term", "")).first()
-    rows = []
+    by = "course" if request.GET.get("by") == "course" else "student"
+    report = None
     if term:
-        for section in term.sections.all():
-            _, totals = reports.section_totals(section)
-            for t in totals:
-                rows.append({"section": section, "t": t})
-        audit.record("report.last_attended", request.user, term=term.code)
+        report = reports.term_report(term)
+        audit.record("report.last_attended", request.user, term=term.code, by=by)
         if request.GET.get("format") == "csv":
-            lines = [
-                [
-                    "Term",
-                    "Section ID",
-                    "Course",
-                    "Student ID",
-                    "Last name",
-                    "First name",
-                    "Status",
-                    "Dropped on",
-                    "Last attended",
-                    "Never attended",
-                ]
-            ]
-            for r in rows:
-                s, e = r["t"].enrollment.student, r["t"].enrollment
-                lines.append(
-                    [
-                        term.code,
-                        r["section"].external_id,
-                        r["section"].label,
-                        s.campus_id,
-                        s.last_name,
-                        s.first_name,
-                        e.get_status_display(),
-                        e.dropped_on or "",
-                        r["t"].last_attended or "",
-                        "yes" if r["t"].counted and not r["t"].last_attended else "",
-                    ]
-                )
-            return _download(reports._csv(lines), f"last-attended-{term.code}-FERPA.csv")
-    return render(request, "hicsum/last_attended.html", {"terms": Term.objects.all(), "term": term, "rows": rows})
+            if by == "course":
+                content = reports.term_course_csv(report)
+            else:
+                content = reports.term_student_csv(report)
+            return _download(content, f"last-attended-{term.code}-by-{by}-FERPA.csv")
+    return render(
+        request,
+        "hicsum/last_attended.html",
+        {"terms": Term.objects.all(), "term": term, "report": report, "by": by},
+    )

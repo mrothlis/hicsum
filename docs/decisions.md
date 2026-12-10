@@ -15,6 +15,7 @@ the project owner or the right campus office decides.
 | Attendance and grades | Report only; no automatic grade penalty. Linking an attendance policy to the grade is a possible LMS-integration feature later | Built (report only) |
 | Who sees records | Faculty (instructors and the TAs they add) and site administrators. Administrators seeing records is fine (revised later the same day). No separate chair, advisor or registrar roles | Built: administrators see every section and the term-wide last-date-attended report |
 | Look and feel | A single-purpose app with its own look, not Syllabrary's | Built: its own colours and mark |
+| When a course counts as "using Hicsum" | Once attendance has been taken (or check-in opened) at least once that term. Admin reports never show a course that isn't using Hicsum as missed or "never attended" (faculty use is voluntary) | Built |
 | Devices | Phone and desktop are both first-class for instructors; the projector view stays | Built: one card per student on phones |
 
 ## Still provisional

@@ -101,3 +101,56 @@ def test_last_attended_report_is_for_administrators(client, section, users, stud
     assert r.status_code == 200 and r["Content-Type"].startswith("text/csv")
     assert "Last attended" in r.content.decode() and students[0].campus_id in r.content.decode()
     assert AuditEvent.objects.filter(action="report.last_attended").exists()
+
+
+@pytest.mark.django_db
+def test_term_report_separates_courses_not_using_hicsum(client, section, users, students):
+    # A second section the same student is in, whose instructor doesn't use Hicsum.
+    from hicsum.models import Enrollment, Section
+
+    other = Section.objects.create(term=section.term, external_id="555", subject="HIST", course_number="2111")
+    Enrollment.objects.create(section=other, student=students[0])
+    Meeting.objects.create(section=other, date=date(2027, 8, 20))  # added but never taken
+    m1 = Meeting.objects.create(section=section, date=date(2027, 8, 16), taken=True)
+    m2 = Meeting.objects.create(section=section, date=date(2027, 8, 18), taken=True)
+    e0, e1 = (section.enrollments.get(student=s) for s in students[:2])
+    Mark.objects.create(meeting=m1, enrollment=e0, status="P")
+    Mark.objects.create(meeting=m2, enrollment=e0, status="A")
+    for m in (m1, m2):
+        Mark.objects.create(meeting=m, enrollment=e1, status="A")
+
+    report = reports.term_report(section.term)
+    assert [s.label for s in report.sections_in_use] == [section.label]
+    assert [s.label for s in report.sections_not_in_use] == ["HIST 2111"]
+    line = next(x for x in report.students if x.student == students[0])
+    assert [c.section for c in line.tracked] == [section] and [c.section for c in line.untracked] == [other]
+    assert line.last_attended == date(2027, 8, 16)
+    hist = line.untracked[0]
+    assert hist.last_attended is None and not hist.never_attended  # unknown, not "never"
+    assert next(x for x in report.students if x.student == students[1]).tracked[0].never_attended
+
+    client.force_login(users["admin"])
+    page = client.get(f"/manage/last-attended/?term={section.term.code}").content.decode()
+    assert "1</strong> of 2 sections" in page and "HIST 2111" in page
+    by_course = client.get(f"/manage/last-attended/?term={section.term.code}&by=course").content.decode()
+    assert "Course not using" in by_course and "Never attended" in by_course
+    rows = list(
+        csv.reader(
+            io.StringIO(
+                client.get(f"/manage/last-attended/?term={section.term.code}&by=course&format=csv").content.decode(
+                    "utf-8-sig"
+                )
+            )
+        )
+    )
+    hist_row = next(r for r in rows if r[2] == "HIST 2111")
+    assert hist_row[3] == "no" and hist_row[9] == "Not using Hicsum" and hist_row[10] == "Not using Hicsum"
+    rows = list(
+        csv.reader(
+            io.StringIO(
+                client.get(f"/manage/last-attended/?term={section.term.code}&format=csv").content.decode("utf-8-sig")
+            )
+        )
+    )
+    avery = next(r for r in rows if r[1] == students[0].campus_id)
+    assert avery[4] == "BIOL 1107-01 (2027-08-16)" and avery[5] == "2027-08-16" and avery[7] == "HIST 2111"

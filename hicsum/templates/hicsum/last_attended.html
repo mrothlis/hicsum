@@ -2,18 +2,44 @@
 {% block title %}Last date attended{% endblock %}
 {% block content %}
 <h1>Last date attended, by term</h1>
-<p class="muted">Every student in every section of a term, with the last class meeting they attended. Agree with the Registrar and Financial Aid how this is used before relying on it.</p>
+<p class="muted">Instructors choose whether to use {{ SITE_NAME }}, so each course says whether it does. A course that isn't using it has no attendance here, which says nothing about whether the student went. Agree with the Registrar and Financial Aid how this is used before relying on it.</p>
 <form method="get" class="inline-form">
   <label for="term">Term</label>
   <select name="term" id="term">{% for t in terms %}<option value="{{ t.code }}"{% if term and t.pk == term.pk %} selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+  <label for="by">Show</label>
+  <select name="by" id="by"><option value="student"{% if by == "student" %} selected{% endif %}>One row per student</option><option value="course"{% if by == "course" %} selected{% endif %}>One row per student per course</option></select>
   <button type="submit" class="button">Show</button>
 </form>
-{% if term %}
-<p><a class="button" href="?term={{ term.code }}&amp;format=csv">Download as CSV</a></p>
-<table class="table">
-  <caption>{{ term.name }}: {{ rows|length }} enrollments</caption>
-  <thead><tr><th scope="col">Course</th><th scope="col">Student</th><th scope="col">Student ID</th><th scope="col">Status</th><th scope="col">Last attended</th></tr></thead>
-  <tbody>{% for r in rows %}<tr><td>{{ r.section.label }}</td><th scope="row">{{ r.t.enrollment.student.display_name }}</th><td>{{ r.t.enrollment.student.campus_id }}</td><td>{{ r.t.enrollment.get_status_display }}</td><td>{{ r.t.last_attended|date:"M j"|default:"never" }}</td></tr>{% endfor %}</tbody>
-</table>
+{% if report %}
+<section class="card-section" aria-labelledby="coverage-h">
+  <h2 id="coverage-h">Which courses use {{ SITE_NAME }}</h2>
+  <p><strong>{{ report.sections_in_use|length }}</strong> of {{ report.sections|length }} sections in {{ report.term.name }} have taken attendance here at least once.</p>
+  {% if report.sections_not_in_use %}
+  <details><summary>Sections not using {{ SITE_NAME }} ({{ report.sections_not_in_use|length }})</summary>
+    <ul>{% for s in report.sections_not_in_use %}<li>{{ s.label }} {{ s.title }} <span class="muted">(section ID {{ s.external_id }})</span></li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  <p class="muted small">Only sections {{ SITE_NAME }} has been given appear here. For every student's full schedule, load the registrar's nightly section and enrollment files (see the rosters guide).</p>
+</section>
+<p><a class="button" href="?term={{ report.term.code }}&amp;by={{ by }}&amp;format=csv">Download as CSV</a></p>
+{% if by == "course" %}
+<div class="table-scroll"><table class="table">
+  <caption>{{ report.term.name }}: {{ report.rows|length }} enrollments</caption>
+  <thead><tr><th scope="col">Course</th><th scope="col">Student</th><th scope="col">Student ID</th><th scope="col">Enrollment</th><th scope="col">Last attended</th></tr></thead>
+  <tbody>{% for c in report.rows %}<tr><td>{{ c.section.label }}</td><th scope="row">{{ c.enrollment.student.display_name }}</th><td>{{ c.enrollment.student.campus_id }}</td><td>{{ c.enrollment.get_status_display }}</td><td>{% if not c.in_use %}<span class="muted">Course not using {{ SITE_NAME }}</span>{% elif c.last_attended %}{{ c.last_attended|date:"M j" }}{% elif c.never_attended %}<strong>Never attended</strong>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}
+<div class="table-scroll"><table class="table">
+  <caption>{{ report.term.name }}: {{ report.students|length }} students</caption>
+  <thead><tr><th scope="col">Student</th><th scope="col">Student ID</th><th scope="col">Courses using {{ SITE_NAME }} (last attended)</th><th scope="col">Last attended, any of those</th><th scope="col">Courses not using {{ SITE_NAME }}</th></tr></thead>
+  <tbody>{% for line in report.students %}<tr>
+    <th scope="row">{{ line.student.display_name }}</th>
+    <td>{{ line.student.campus_id }}</td>
+    <td>{% for c in line.tracked %}{{ c.section.label }} ({% if c.last_attended %}{{ c.last_attended|date:"M j" }}{% elif c.never_attended %}<strong>never</strong>{% else %}—{% endif %}){% if not forloop.last %}; {% endif %}{% empty %}<span class="muted">None</span>{% endfor %}</td>
+    <td>{{ line.last_attended|date:"M j"|default:"—" }}</td>
+    <td>{% for c in line.untracked %}{{ c.section.label }}{% if not forloop.last %}; {% endif %}{% empty %}<span class="muted">None</span>{% endfor %}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
 {% endif %}
 {% endblock %}
