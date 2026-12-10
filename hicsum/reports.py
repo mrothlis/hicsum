@@ -159,9 +159,10 @@ def d2l_grade_csv(section: Section, score: str = SCORE_PERCENT, identifier: str 
 # has been taken at least once this term (see in_use). Reports never show a
 # course that isn't using Hicsum as missed or "never attended".
 #
-# Hicsum only knows about sections and enrollments it has been given. For every
-# student's full schedule, load the registrar's nightly files (docs/rosters.md);
-# otherwise courses no instructor uploaded a roster for are simply missing.
+# Hicsum only knows the sections and enrollments it has been given, usually by
+# the instructors who use it. A student's other courses are not tracked, and
+# the reports say so. If a full enrollment file ever exists, the nightly
+# roster files can load it (docs/rosters.md).
 
 
 def in_use(counted_meeting_count: int) -> bool:
@@ -240,6 +241,7 @@ def term_report(term: Term) -> TermReport:
 
 
 NOT_IN_USE = "Not using Hicsum"
+OTHER_COURSES = "Not tracked: Hicsum only knows courses whose instructors use it"
 
 
 def term_course_csv(report: TermReport) -> str:
@@ -287,7 +289,8 @@ def term_student_csv(report: TermReport) -> str:
         "Courses using Hicsum",
         "Last attended (any course using Hicsum)",
         "Courses using Hicsum, never attended",
-        "Courses not using Hicsum",
+        "Courses in Hicsum not using it",
+        "Other courses",
     ]
     out = [header]
     for line in report.students:
@@ -302,6 +305,7 @@ def term_student_csv(report: TermReport) -> str:
                 line.last_attended or "",
                 "; ".join(c.section.label for c in line.tracked if c.never_attended),
                 "; ".join(c.section.label for c in line.untracked),
+                OTHER_COURSES,
             ]
         )
     return _csv(out)

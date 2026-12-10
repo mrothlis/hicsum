@@ -31,3 +31,8 @@ YYYY-MM-DD; times HH:MM or 9:30 AM. Staff are matched to accounts by email,
 which campus sign-in also uses.
 
 A read-only SIS database feed (Banner and others) is planned, as in Syllabrary.
+
+These files are optional. Without them, Hicsum knows only the courses whose
+instructors use it, and the administrators' report says that a student's other
+courses aren't tracked. If a full enrollment file ever becomes available,
+putting it here adds those courses to the report as "not using Hicsum".

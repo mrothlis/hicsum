@@ -19,7 +19,7 @@
     <ul>{% for s in report.sections_not_in_use %}<li>{{ s.label }} {{ s.title }} <span class="muted">(section ID {{ s.external_id }})</span></li>{% endfor %}</ul>
   </details>
   {% endif %}
-  <p class="muted small">Only sections {{ SITE_NAME }} has been given appear here. For every student's full schedule, load the registrar's nightly section and enrollment files (see the rosters guide).</p>
+  <p><strong>Only courses in {{ SITE_NAME }} appear here.</strong> A student's other courses aren't listed and aren't tracked, so a course missing from this report says nothing about attendance. If a full enrollment file ever becomes available, an administrator can load it with the nightly roster files.</p>
 </section>
 <p><a class="button" href="?term={{ report.term.code }}&amp;by={{ by }}&amp;format=csv">Download as CSV</a></p>
 {% if by == "course" %}
@@ -30,7 +30,7 @@
 </table></div>
 {% else %}
 <div class="table-scroll"><table class="table">
-  <caption>{{ report.term.name }}: {{ report.students|length }} students</caption>
+  <caption>{{ report.term.name }}: {{ report.students|length }} students. Courses not in {{ SITE_NAME }} aren't tracked.</caption>
   <thead><tr><th scope="col">Student</th><th scope="col">Student ID</th><th scope="col">Courses using {{ SITE_NAME }} (last attended)</th><th scope="col">Last attended, any of those</th><th scope="col">Courses not using {{ SITE_NAME }}</th></tr></thead>
   <tbody>{% for line in report.students %}<tr>
     <th scope="row">{{ line.student.display_name }}</th>

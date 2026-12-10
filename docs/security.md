@@ -108,7 +108,11 @@ files only where their institution allows student records.
 Each instructor's report shows every student's last date attended.
 Administrators also have a term-wide *Last attended* report (every student in
 every section, with a CSV download); each view and download is in the audit
-trail. Before the registrar or financial aid rely on it, agree with them
+trail. Faculty use is voluntary, so the report lists only courses in Hicsum, marks
+which of them are using it (attendance taken at least once that term), and
+states that the student's other courses aren't tracked. A course that isn't
+using Hicsum is never shown as missed or "never attended". Before the
+registrar or financial aid rely on it, agree with them
 whether this tool's records are official and what counts as attending.
 
 ## Open records

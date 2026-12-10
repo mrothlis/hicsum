@@ -154,3 +154,5 @@ def test_term_report_separates_courses_not_using_hicsum(client, section, users, 
     )
     avery = next(r for r in rows if r[1] == students[0].campus_id)
     assert avery[4] == "BIOL 1107-01 (2027-08-16)" and avery[5] == "2027-08-16" and avery[7] == "HIST 2111"
+    assert avery[8].startswith("Not tracked")
+    assert "aren't tracked" in page
