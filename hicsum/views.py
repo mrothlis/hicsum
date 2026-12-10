@@ -7,7 +7,7 @@ from datetime import timedelta
 import segno
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Q
@@ -775,3 +775,52 @@ def export_grades(request, pk: int):
     audit.record("export.grades", request.user, access.section, score=score, identifier=identifier)
     content = reports.d2l_grade_csv(access.section, score, identifier)
     return _download(content, f"grades-{_file_stem(access.section)}-FERPA.csv")
+
+
+# --- Administrators ---------------------------------------------------------------------------
+
+
+@user_passes_test(is_admin)
+def last_attended(request):
+    """Administrators only: every student's last date attended, for a whole term."""
+    term = Term.objects.filter(code=request.GET.get("term", "")).first()
+    rows = []
+    if term:
+        for section in term.sections.all():
+            _, totals = reports.section_totals(section)
+            for t in totals:
+                rows.append({"section": section, "t": t})
+        audit.record("report.last_attended", request.user, term=term.code)
+        if request.GET.get("format") == "csv":
+            lines = [
+                [
+                    "Term",
+                    "Section ID",
+                    "Course",
+                    "Student ID",
+                    "Last name",
+                    "First name",
+                    "Status",
+                    "Dropped on",
+                    "Last attended",
+                    "Never attended",
+                ]
+            ]
+            for r in rows:
+                s, e = r["t"].enrollment.student, r["t"].enrollment
+                lines.append(
+                    [
+                        term.code,
+                        r["section"].external_id,
+                        r["section"].label,
+                        s.campus_id,
+                        s.last_name,
+                        s.first_name,
+                        e.get_status_display(),
+                        e.dropped_on or "",
+                        r["t"].last_attended or "",
+                        "yes" if r["t"].counted and not r["t"].last_attended else "",
+                    ]
+                )
+            return _download(reports._csv(lines), f"last-attended-{term.code}-FERPA.csv")
+    return render(request, "hicsum/last_attended.html", {"terms": Term.objects.all(), "term": term, "rows": rows})

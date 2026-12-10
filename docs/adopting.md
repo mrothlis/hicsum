@@ -55,8 +55,8 @@ costs are hosting and staff time.
 - [ ] **Registrar**: FERPA practice, the retention period, whether these
       records are official attendance records, and whether absence alert
       emails may go to advisors.
-- [ ] **Financial aid**: whether instructors' last-date-attended information
-      should be used for their reporting (there is no term-wide report).
+- [ ] **Financial aid**: whether the administrators' term-wide
+      last-date-attended report should be used for their reporting.
 - [ ] **Advising or student success office**, if you'll use absence alert
       emails: whether alerts should feed an existing early-alert process
       instead of, or as well as, email.

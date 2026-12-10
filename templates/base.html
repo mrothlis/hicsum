@@ -18,7 +18,7 @@
         <ul class="nav">
           {% if user.student %}<li><a href="{% url 'hicsum:checkin' %}">Check in</a></li>{% if STUDENT_SELF_VIEW %}<li><a href="{% url 'hicsum:my_attendance' %}">My attendance</a></li>{% endif %}{% endif %}
           {% if user.section_roles.exists or is_attendance_admin %}<li><a href="{% url 'hicsum:home' %}">My sections</a></li>{% endif %}
-          {% if is_attendance_admin %}<li><a href="{% url 'admin:index' %}">Admin</a></li>{% endif %}
+          {% if is_attendance_admin %}<li><a href="{% url 'hicsum:last_attended' %}">Last attended</a></li><li><a href="{% url 'admin:index' %}">Admin</a></li>{% endif %}
           <li>
             <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button type="submit" class="link-button">Sign out <span class="visually-hidden">{{ user.get_username }}</span></button></form>
           </li>

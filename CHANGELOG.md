@@ -14,8 +14,9 @@ First working version: milestones 1 and 2 of the build plan.
     advisor email column.
   - Students' own view can be turned off site-wide (`STUDENT_SELF_VIEW`) or
     per section.
-  - Removed the administrators' term-wide last-date-attended report
-    (`LAST_ATTENDED_REPORT`): faculty only.
+  - Who sees records: faculty and site administrators. The administrators'
+    term-wide last-date-attended report is always available to them (the
+    `LAST_ATTENDED_REPORT` switch is gone).
   - Its own look, and an attendance grid made for phones.
 - Renamed from the working name "attendance tracker" to Hicsum (package
   `hicsum`, settings `HICSUM_*`). The name is pending Legal Affairs clearance

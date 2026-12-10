@@ -42,8 +42,8 @@ Free, open-source class attendance tracking for colleges and universities, run o
   and a file in Brightspace's grade import format for the gradebook. Attendance is reported,
   never turned into a grade penalty automatically.
 - **Students can see their own record**, unless the campus or the instructor turns that off.
-- **Built for student privacy.** Only the people who teach a section see it: no chair,
-  advisor or registrar views. Every view of a
+- **Built for student privacy.** Only the people who teach a section, and site
+  administrators, see it. Administrators also get a term-wide last-date-attended report. Every view of a
   report, every export and every change is in the audit trail. Records are purged on a
   schedule you set. No location tracking, photos, or reasons for absences.
 

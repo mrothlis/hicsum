@@ -32,8 +32,9 @@ with IP addresses under its own retention; that log is outside the tracker.
 | Student | Check in to their own classes, see their own record (unless the campus or instructor turns that off) |
 | Administrator (staff account) | Every section. Each time they open a section that isn't theirs, it is logged |
 
-There is deliberately no role for department chairs, advisors or the
-registrar. Advisors only receive absence alert emails, and only when the
+There is deliberately no separate role for department chairs, advisors or the
+registrar; campus staff who need to see records are given administrator
+accounts. Advisors only receive absence alert emails, and only when the
 campus and the instructor turn that on.
 
 ## The audit trail
@@ -104,10 +105,11 @@ files only where their institution allows student records.
 
 ## Last date attended
 
-Each instructor's report shows every student's last date attended. There is
-no term-wide report for the registrar or financial aid; if those offices need
-the information, agree with them first whether this tool's records are
-official and what counts as attending.
+Each instructor's report shows every student's last date attended.
+Administrators also have a term-wide *Last attended* report (every student in
+every section, with a CSV download); each view and download is in the audit
+trail. Before the registrar or financial aid rely on it, agree with them
+whether this tool's records are official and what counts as attending.
 
 ## Open records
 

@@ -45,7 +45,7 @@ jobs:
         image: postgres:17
         env:
           POSTGRES_USER: hicsum
-          POSTGRES_PASSWORD: attendance
+          POSTGRES_PASSWORD: hicsum
           POSTGRES_DB: hicsum
         ports: ["5432:5432"]
         options: >-

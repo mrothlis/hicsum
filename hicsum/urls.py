@@ -28,4 +28,5 @@ urlpatterns = [
     path("meetings/<int:pk>/projector/", views.projector, name="projector"),
     path("meetings/<int:pk>/projector/state.json", views.projector_state, name="projector_state"),
     path("meetings/<int:pk>/projector/qr.svg", views.projector_qr, name="projector_qr"),
+    path("manage/last-attended/", views.last_attended, name="last_attended"),
 ]

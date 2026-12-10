@@ -8,7 +8,7 @@ from django.core.management import call_command
 from django.test import override_settings
 
 from hicsum import reports
-from hicsum.models import Mark, Meeting, Student, Term
+from hicsum.models import AuditEvent, Mark, Meeting, Student, Term
 
 
 @pytest.fixture
@@ -93,7 +93,11 @@ def test_student_sees_only_their_own_record(client, section, marked, users, stud
 
 
 @pytest.mark.django_db
-def test_no_term_wide_last_attended_report(client, users):
-    # Faculty only: the administrators' term-wide report was removed on purpose.
+def test_last_attended_report_is_for_administrators(client, section, users, students):
+    client.force_login(users["instructor"])
+    assert client.get("/manage/last-attended/").status_code == 302  # to sign-in: not an administrator
     client.force_login(users["admin"])
-    assert client.get("/manage/last-attended/").status_code == 404
+    r = client.get(f"/manage/last-attended/?term={section.term.code}&format=csv")
+    assert r.status_code == 200 and r["Content-Type"].startswith("text/csv")
+    assert "Last attended" in r.content.decode() and students[0].campus_id in r.content.decode()
+    assert AuditEvent.objects.filter(action="report.last_attended").exists()

@@ -13,7 +13,7 @@ the project owner or the right campus office decides.
 | Students seeing their own record | Yes, as an option a campus or instructor can turn off | Built: a site setting and a per-section setting |
 | Absence alerts (early alert) | Optional email to the student, with an option to include the advisor, after a set number of absences, off by default. The instructor-only alert stays. Details to be worked out later | Built, with provisional details below |
 | Attendance and grades | Report only; no automatic grade penalty. Linking an attendance policy to the grade is a possible LMS-integration feature later | Built (report only) |
-| Who sees records | Faculty (instructors and the TAs they add) and site administrators only. No chair, advisor or registrar views | Built: no chair view; the term-wide last-date-attended report was removed |
+| Who sees records | Faculty (instructors and the TAs they add) and site administrators. Administrators seeing records is fine (revised later the same day). No separate chair, advisor or registrar roles | Built: administrators see every section and the term-wide last-date-attended report |
 | Look and feel | A single-purpose app with its own look, not Syllabrary's | Built: its own colours and mark |
 | Devices | Phone and desktop are both first-class for instructors; the projector view stays | Built: one card per student on phones |
 
