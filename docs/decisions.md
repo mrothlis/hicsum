@@ -13,7 +13,7 @@ Items marked *planned* are decided but not built yet.
 | Mark statuses | Present, Absent, Late and Excused, as built | Built |
 | Extra checks against proxy check-in | Optional add-ons, each off by default: a location check, one check-in per device, and instructor confirmation. The rotating code stays the baseline | Planned |
 | Students seeing their own record | Yes, as an option a campus or instructor can turn off | Built (always on); the on/off setting is planned |
-| Absence alerts | Optional email to the student, the advisor, or both after a set number of absences, off by default. The instructor-only alert stays | Planned |
+| Absence alerts (early alert) | Optional email to the student, with an option to include the advisor, after a set number of absences, off by default. The instructor-only alert stays. Details to be worked out later | Planned |
 | Attendance and grades | Report only; no automatic grade penalty. Linking an attendance policy to the grade is a possible LMS-integration feature later | Built (report only) |
 | Who sees records | Faculty (instructors and the TAs they add) and site administrators only. No chair, advisor or registrar views | Chair view not built; the term-wide last-date-attended report will be removed |
 | Look and feel | A single-purpose app with its own look, not Syllabrary's | Built; visual design to refine |
