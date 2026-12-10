@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from adsum.models import Enrollment, Mark, Meeting, Section, SectionStaff, Student, Term
+from hicsum.models import Enrollment, Mark, Meeting, Section, SectionStaff, Student, Term
 
 FIRST = [
     "Avery",

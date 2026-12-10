@@ -4,7 +4,7 @@ import pytest
 from django.core.management import call_command
 from django.test import override_settings
 
-from adsum.models import Meeting, Section, Term
+from hicsum.models import Meeting, Section, Term
 
 
 @pytest.fixture
@@ -55,7 +55,7 @@ def test_admin_pages(client, demo):
     assert client.get("/?term=DEMO").status_code == 200
     with override_settings(LAST_ATTENDED_REPORT=True):
         assert client.get(f"/manage/last-attended/?term={Term.objects.get().code}").status_code == 200
-    assert client.get("/admin/adsum/auditevent/").status_code == 200
+    assert client.get("/admin/hicsum/auditevent/").status_code == 200
 
 
 @pytest.mark.django_db

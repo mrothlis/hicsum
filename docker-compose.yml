@@ -1,4 +1,4 @@
-# Adsum: the app, its PostgreSQL database, a nightly-jobs
+# Hicsum: the app, its PostgreSQL database, a nightly-jobs
 # runner and (optionally) Caddy for HTTPS.
 #
 # Step-by-step instructions: docs/install/linux-docker.md
@@ -19,13 +19,13 @@ services:
     restart: unless-stopped
     logging: *logging
     environment:
-      POSTGRES_DB: adsum
-      POSTGRES_USER: adsum
+      POSTGRES_DB: hicsum
+      POSTGRES_USER: hicsum
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env to a long random value.}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U adsum"]
+      test: ["CMD-SHELL", "pg_isready -U hicsum"]
       interval: 5s
       retries: 10
 
@@ -34,12 +34,12 @@ services:
       context: .
       args:
         DATABASE_DRIVERS: ${DATABASE_DRIVERS:-}
-    image: adsum:local
+    image: hicsum:local
     restart: unless-stopped
     logging: *logging
     env_file: .env
     environment:
-      DATABASE_URL: postgres://adsum:${POSTGRES_PASSWORD}@db:5432/adsum
+      DATABASE_URL: postgres://hicsum:${POSTGRES_PASSWORD}@db:5432/hicsum
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     # Reachable only from this computer unless Caddy (below) or your own web server passes visitors to it.
@@ -54,12 +54,12 @@ services:
   # Nightly jobs: roster sync (if ROSTER_CSV_DIR is set) and the retention purge
   # (if RETENTION_DAYS_AFTER_TERM is set), at NIGHTLY_AT (24-hour HH:MM, in TIME_ZONE).
   jobs:
-    image: adsum:local
+    image: hicsum:local
     restart: unless-stopped
     logging: *logging
     env_file: .env
     environment:
-      DATABASE_URL: postgres://adsum:${POSTGRES_PASSWORD}@db:5432/adsum
+      DATABASE_URL: postgres://hicsum:${POSTGRES_PASSWORD}@db:5432/hicsum
       RUN_MIGRATIONS: "false"
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

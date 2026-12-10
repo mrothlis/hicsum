@@ -1,6 +1,6 @@
-# Adsum
+# Hicsum
 
-*Adsum* is Latin for "I am present." The name is provisional until Columbus State University's Office of Legal Affairs clears it.
+*Hicsum* comes from the Latin *hic sum*, "here I am." The name is provisional until Columbus State University's Office of Legal Affairs clears it, including a trademark (USPTO) search.
 
 **Take attendance in under a minute, or let students check themselves in with a code on the screen.**
 Free, open-source class attendance tracking for colleges and universities, run on your own server.

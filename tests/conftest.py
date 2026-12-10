@@ -3,7 +3,7 @@ from datetime import date, time
 import pytest
 from django.contrib.auth import get_user_model
 
-from adsum.models import Enrollment, Section, SectionStaff, Student, Term
+from hicsum.models import Enrollment, Section, SectionStaff, Student, Term
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-"""What Adsum stores.
+"""What Hicsum stores.
 
 Attendance marks are student education records under FERPA. Store only what
 attendance needs: no Social Security numbers, no grades other than the

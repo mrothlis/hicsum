@@ -7,8 +7,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.test import RequestFactory, override_settings
 
-from adsum.sso import SocialAccountAdapter, identity_from
 from config import sso as sso_config
+from hicsum.sso import SocialAccountAdapter, identity_from
 
 OIDC = sso_config.build(
     {

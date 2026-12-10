@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Check roster changes · {{ section.label }}{% endblock %}
 {% block content %}
-{% include "adsum/_section_head.html" %}
+{% include "hicsum/_section_head.html" %}
 <h2>Check the changes before saving</h2>
 <p>The file has {{ parsed.rows|length }} student{{ parsed.rows|length|pluralize }}.{% if parsed.skipped_non_students %} {{ parsed.skipped_non_students }} row{{ parsed.skipped_non_students|pluralize }} for instructors or other roles {{ parsed.skipped_non_students|pluralize:"was,were" }} skipped.{% endif %}</p>
 {% if parsed.errors %}<div class="notice" role="alert"><p>Some rows were skipped:</p><ul>{% for e in parsed.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
@@ -11,6 +11,6 @@
   <dt>Marked dropped</dt><dd>{% if complete %}{{ changes.dropped|length }}{% if changes.dropped %}: {{ changes.dropped|join:"; " }}{% endif %}{% else %}None (the file isn't the whole class){% endif %}</dd>
   <dt>Already on the roster</dt><dd>{{ changes.unchanged }}</dd>
 </dl>
-<form method="post" action="{% url 'adsum:roster_confirm' section.pk %}" class="inline">{% csrf_token %}<button type="submit" class="button primary">Save these changes</button></form>
-<a class="button" href="{% url 'adsum:roster' section.pk %}">Cancel</a>
+<form method="post" action="{% url 'hicsum:roster_confirm' section.pk %}" class="inline">{% csrf_token %}<button type="submit" class="button primary">Save these changes</button></form>
+<a class="button" href="{% url 'hicsum:roster' section.pk %}">Cancel</a>
 {% endblock %}

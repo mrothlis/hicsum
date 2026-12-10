@@ -2,8 +2,8 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from adsum import audit
-from adsum.models import Enrollment, Mark, Meeting, Student, Term
+from hicsum import audit
+from hicsum.models import Enrollment, Mark, Meeting, Student, Term
 
 
 class Command(BaseCommand):

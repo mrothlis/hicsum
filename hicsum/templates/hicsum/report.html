@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Report · {{ section.label }}{% endblock %}
 {% block content %}
-{% include "adsum/_section_head.html" %}
-{% include "adsum/_section_nav.html" with tab="report" %}
+{% include "hicsum/_section_head.html" %}
+{% include "hicsum/_section_nav.html" with tab="report" %}
 <h2>Attendance report</h2>
 <p class="muted">{{ meetings|length }} class meeting{{ meetings|length|pluralize }} counted. Cancelled meetings and meetings where attendance wasn't taken are left out. Excused meetings don't count for or against a student. Late counts as {{ section.late_credit|floatformat:"-2" }} of a meeting.</p>
 {% if rows %}
@@ -32,14 +32,14 @@
   <section>
     <h3>Everything, as a spreadsheet</h3>
     <p class="muted">Every student, every counted meeting, and the totals.</p>
-    <a class="button" href="{% url 'adsum:export_full' section.pk %}">Download full report (CSV)</a>
+    <a class="button" href="{% url 'hicsum:export_full' section.pk %}">Download full report (CSV)</a>
   </section>
   <section>
     <h3>For the CougarVIEW gradebook</h3>
     <p class="muted">Create a numeric grade item named <strong>{{ section.grade_item_name }}</strong> in CougarVIEW first (change the name in Settings). Then use <em>Grades, Import</em> with this file.</p>
-    <form method="post" action="{% url 'adsum:export_grades' section.pk %}" class="stack">
+    <form method="post" action="{% url 'hicsum:export_grades' section.pk %}" class="stack">
       {% csrf_token %}
-      {% with form=export_form %}{% include "adsum/_form_fields.html" %}{% endwith %}
+      {% with form=export_form %}{% include "hicsum/_form_fields.html" %}{% endwith %}
       <p><button type="submit" class="button primary">Download gradebook file</button></p>
     </form>
   </section>

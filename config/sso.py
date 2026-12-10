@@ -1,13 +1,13 @@
 """Campus single sign-on (SSO) settings, read from environment variables.
 
-Adsum signs people in through django-allauth, which speaks both
+Hicsum signs people in through django-allauth, which speaks both
 protocols campuses use:
 
 * SAML 2.0: Shibboleth / InCommon, Microsoft ADFS, Microsoft Entra ID,
   Okta, Google Workspace, and most others.
 * OpenID Connect (OIDC): Microsoft Entra ID, Okta, Google, Keycloak, and others.
 
-One campus normally has one sign-in service, so Adsum is set up for one
+One campus normally has one sign-in service, so Hicsum is set up for one
 at a time with SSO_PROTOCOL=saml or SSO_PROTOCOL=oidc. Every value comes from
 the environment; nothing institution-specific lives in the code. See
 docs/single-sign-on.md for what each setting means and what to ask campus IT.
@@ -22,7 +22,7 @@ from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
-# The name under which Adsum's one SSO connection is registered. It is
+# The name under which Hicsum's one SSO connection is registered. It is
 # part of the URLs campus IT needs (redirect URI, ACS URL, metadata URL), so
 # it is fixed: changing it would break a connection that already works.
 SSO_SLUG = "campus"
@@ -171,7 +171,7 @@ def build(env=os.environ) -> dict:
         "SSO_ALLOWED_EMAIL_DOMAINS": [d.lower().lstrip("@") for d in _list(env, "SSO_ALLOWED_EMAIL_DOMAINS")],
         # If set, only people with at least one of these group/affiliation values may sign in.
         "SSO_ALLOWED_GROUPS": _list(env, "SSO_ALLOWED_GROUPS"),
-        # People with one of these values become Adsum administrators.
+        # People with one of these values become Hicsum administrators.
         "SSO_ADMIN_GROUPS": _list(env, "SSO_ADMIN_GROUPS"),
         # Create an account for someone who signs in but matches no instructor
         # record or existing account (chairs, staff, new hires not yet in the SIS).
@@ -291,8 +291,8 @@ def build(env=os.environ) -> dict:
             app_settings["organization"] = {"en-US": {"name": org, "displayname": org, "url": url}}
         if contact:
             app_settings["contact_person"] = {
-                "technical": {"givenName": org or "Adsum administrator", "emailAddress": contact},
-                "support": {"givenName": org or "Adsum administrator", "emailAddress": contact},
+                "technical": {"givenName": org or "Hicsum administrator", "emailAddress": contact},
+                "support": {"givenName": org or "Hicsum administrator", "emailAddress": contact},
             }
         providers["saml"] = {
             "APPS": [

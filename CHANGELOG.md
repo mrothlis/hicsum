@@ -4,8 +4,9 @@
 
 First working version: milestones 1 and 2 of the build plan.
 
-- Renamed from the working name "attendance tracker" to Adsum (package
-  `adsum`, settings `ADSUM_*`). The name is pending Legal Affairs clearance.
+- Renamed from the working name "attendance tracker" to Hicsum (package
+  `hicsum`, settings `HICSUM_*`). The name is pending Legal Affairs clearance
+  and a USPTO trademark search.
 
 - Terms, sections, rosters from instructor CSV uploads (Brightspace exports
   or any CSV with a student ID) with a preview, and nightly registrar files.

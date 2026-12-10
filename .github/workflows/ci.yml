@@ -44,16 +44,16 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_USER: adsum
+          POSTGRES_USER: hicsum
           POSTGRES_PASSWORD: attendance
-          POSTGRES_DB: adsum
+          POSTGRES_DB: hicsum
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U adsum"
+          --health-cmd "pg_isready -U hicsum"
           --health-interval 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgres://adsum:adsum@localhost:5432/adsum
+      DATABASE_URL: postgres://hicsum:hicsum@localhost:5432/hicsum
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -67,7 +67,7 @@ jobs:
       - name: Django production checks
         env:
           DJANGO_SECRET_KEY: ci-only-Vq3kZ8pW1xR7mN4bT6yH2cJ9dF5gL0sA-ci-only-key-0123456789
-          DJANGO_ALLOWED_HOSTS: adsum.example.edu
+          DJANGO_ALLOWED_HOSTS: hicsum.example.edu
           DJANGO_BEHIND_HTTPS_PROXY: "true"
           DJANGO_SSL_REDIRECT: "true"
           DJANGO_HSTS_SECONDS: "3600"
@@ -86,11 +86,11 @@ jobs:
       - run: pip install "pip-audit>=2.7" "cyclonedx-bom==7.2.1"
       - run: pip-audit --require-hashes --disable-pip -r requirements-lock.txt
       - name: Build the SBOM
-        run: cyclonedx-py requirements --pyproject pyproject.toml --of JSON -o adsum-sbom.cdx.json requirements-lock.txt
+        run: cyclonedx-py requirements --pyproject pyproject.toml --of JSON -o hicsum-sbom.cdx.json requirements-lock.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom
-          path: adsum-sbom.cdx.json
+          path: hicsum-sbom.cdx.json
 
   browser:
     name: Browser checks (accessibility, security policy, check-in flow)
@@ -116,19 +116,19 @@ jobs:
         run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: Check every main page
         working-directory: tests/browser
-        run: ADSUM_URL=http://127.0.0.1:8000 node check_pages.js
+        run: HICSUM_URL=http://127.0.0.1:8000 node check_pages.js
 
   docker:
     name: Docker image builds and starts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: docker build -t adsum:ci .
+      - run: docker build -t hicsum:ci .
       - name: Start it the hardened way and wait for the health check
         run: |
           docker run -d --name app -p 8000:8000 --cap-drop ALL --security-opt no-new-privileges:true \
             -e DJANGO_SECRET_KEY=ci-only-secret-key-that-is-long-enough-0123456789 \
-            -e DATABASE_URL=sqlite:////tmp/db.sqlite3 adsum:ci
+            -e DATABASE_URL=sqlite:////tmp/db.sqlite3 hicsum:ci
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8000/healthz; then echo; break; fi
             sleep 2

@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Settings · {{ section.label }}{% endblock %}
 {% block content %}
-{% include "adsum/_section_head.html" %}
-{% include "adsum/_section_nav.html" with tab="settings" %}
+{% include "hicsum/_section_head.html" %}
+{% include "hicsum/_section_nav.html" with tab="settings" %}
 <h2>Settings</h2>
 {% if access.can_edit_settings %}
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
-  {% include "adsum/_form_fields.html" %}
+  {% include "hicsum/_form_fields.html" %}
   <p><button type="submit" class="button primary">Save settings</button></p>
 </form>
 {% else %}

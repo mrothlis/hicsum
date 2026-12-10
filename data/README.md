@@ -1,4 +1,4 @@
-# Your own files for Adsum. Everything here except this
+# Your own files for Hicsum. Everything here except this
 # README is ignored by git, so updates never touch it.
 #
 #   data/rosters/   nightly roster files from the registrar (ROSTER_CSV_DIR=/data/rosters)

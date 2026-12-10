@@ -1,7 +1,7 @@
 # For decision makers
 
 A short brief for provosts, registrars, deans and CIOs deciding whether to
-pilot Adsum.
+pilot Hicsum.
 
 ## What it does
 

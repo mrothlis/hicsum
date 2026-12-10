@@ -3,10 +3,10 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
-from adsum.forms import ThrottledLoginForm
+from hicsum.forms import ThrottledLoginForm
 
-admin.site.site_header = "Adsum administration"
-admin.site.site_title = "Adsum administration"
+admin.site.site_header = "Hicsum administration"
+admin.site.site_title = "Hicsum administration"
 
 urlpatterns = [
     path(
@@ -16,7 +16,7 @@ urlpatterns = [
     ),
     path("accounts/logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("admin/", admin.site.urls),
-    path("", include("adsum.urls")),
+    path("", include("hicsum.urls")),
 ]
 
 if settings.SSO_ENABLED:

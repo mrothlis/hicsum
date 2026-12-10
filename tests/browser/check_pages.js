@@ -4,13 +4,13 @@
 //      Policy violations), so the policy and the pages agree.
 //   3. The scripted controls work under that policy: one-tap marks save,
 //      "Mark everyone present" works, and the projector shows a code.
-// Usage (CI does this): ADSUM_URL=http://127.0.0.1:8000 PASSWORD=... node check_pages.js
+// Usage (CI does this): HICSUM_URL=http://127.0.0.1:8000 PASSWORD=... node check_pages.js
 // Needs the demo data (manage.py load_demo). Exits 1 on any problem.
 // Django's own admin pages are reported but don't fail the run.
 const fs = require("fs");
 const { chromium } = require("playwright");
 
-const BASE = process.env.ADSUM_URL || "http://127.0.0.1:8000";
+const BASE = process.env.HICSUM_URL || "http://127.0.0.1:8000";
 const PASSWORD = process.env.PASSWORD || "demo-pass-123";
 const AXE = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];

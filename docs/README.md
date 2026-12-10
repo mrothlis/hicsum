@@ -1,4 +1,4 @@
-# Adsum documentation
+# Hicsum documentation
 
 Written for people with little systems experience: plain words, every step
 spelled out.

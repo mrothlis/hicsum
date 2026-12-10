@@ -1,6 +1,6 @@
 import pytest
 
-from adsum.models import Mark, Meeting
+from hicsum.models import Mark, Meeting
 from tests.conftest import client_for
 
 
@@ -39,7 +39,7 @@ def test_single_mark_update(client, section, users, students):
 
 @pytest.mark.django_db
 def test_mark_update_rejects_student_from_another_section(client, section, users, students, term):
-    from adsum.models import Enrollment, Section, Student
+    from hicsum.models import Enrollment, Section, Student
 
     other = Section.objects.create(term=term, external_id="999", subject="X", course_number="1")
     e = Enrollment.objects.create(section=other, student=Student.objects.create(campus_id="x1"))

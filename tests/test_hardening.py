@@ -1,7 +1,7 @@
 import pytest
 from django.test import override_settings
 
-from adsum.models import LoginThrottle
+from hicsum.models import LoginThrottle
 
 
 @pytest.mark.django_db
