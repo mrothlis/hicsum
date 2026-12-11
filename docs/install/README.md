@@ -24,6 +24,11 @@ guide: every cloud and campus virtualization platform can provide one.
   so any copy can answer any request.
 - **Run the nightly job** (`python manage.py run_nightly`) once a night with
   the host's scheduler, or use the Docker install's `jobs` container.
+- **Set up campus sign-in early.** Students can only check in once
+  [single sign-on](../single-sign-on.md) works, and registering a new
+  application with your IT office's sign-in service (SAML or OpenID Connect)
+  often takes days. Send them the request as soon as you know the site's
+  address.
 - **Student records stay in your account,** in a region your security office
   approves, with database backups encrypted.
 

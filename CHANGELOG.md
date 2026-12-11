@@ -4,6 +4,11 @@
 
 First working version: milestones 1 and 2 of the build plan.
 
+- A full single sign-on setup guide (docs/single-sign-on.md): which of SAML
+  or OpenID Connect to choose by the campus's sign-in service, what Hicsum
+  needs to receive, registration details and a checklist for campus IT,
+  settings, testing and troubleshooting. States what isn't supported (CAS
+  protocol, LDAP, header-based sign-in, several sign-in services at once).
 - Design decisions from December 10, 2026 (docs/decisions.md):
   - Optional check-in safeguards, each off by default: confirm each check-in,
     one check-in per phone or computer, and a location check that keeps only

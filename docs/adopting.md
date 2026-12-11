@@ -51,7 +51,8 @@ costs are hosting and staff time.
       review. Hand them [security.md](security.md). Ask them too before
       allowing the optional location check at check-in.
 - [ ] **Central IT**: the server, web address, HTTPS certificate, backups and
-      campus sign-on.
+      campus sign-on (registering Hicsum with your SAML or OpenID Connect
+      sign-in service; [what to ask them](single-sign-on.md#what-to-ask-your-it-office)).
 - [ ] **Registrar**: FERPA practice, the retention period, whether these
       records are official attendance records, and whether absence alert
       emails may go to advisors.

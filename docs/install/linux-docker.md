@@ -69,7 +69,9 @@ step 3. *Admin* (top right) is where you add terms and sections by hand.
 - **Rosters:** instructors can upload their own, or put the registrar's
   nightly files in `data/rosters/` and set `ROSTER_CSV_DIR=/data/rosters`
   ([Rosters](../rosters.md)).
-- **Campus sign-in:** [Single sign-on](../single-sign-on.md).
+- **Campus sign-in:** students need it to check in. [Single sign-on](../single-sign-on.md)
+  walks through choosing SAML or OpenID Connect, what to send your IT office,
+  and the settings to add here.
 - **Retention:** set `RETENTION_DAYS_AFTER_TERM` once your registrar gives you
   the period.
 
