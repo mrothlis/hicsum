@@ -9,6 +9,9 @@ First working version: milestones 1 and 2 of the build plan.
   needs to receive, registration details and a checklist for campus IT,
   settings, testing and troubleshooting. States what isn't supported (CAS
   protocol, LDAP, header-based sign-in, several sign-in services at once).
+- `LOCAL_LOGIN=admins-only` now refuses password sign-in from non-administrators
+  on the server, not just by hiding the form. The administration site's
+  sign-in now has the same failed-attempt limits as the main sign-in page.
 - Design decisions from December 10, 2026 (docs/decisions.md):
   - Optional check-in safeguards, each off by default: confirm each check-in,
     one check-in per phone or computer, and a location check that keeps only

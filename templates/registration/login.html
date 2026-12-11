@@ -21,6 +21,7 @@
     <p><button type="submit" class="button primary">Sign in</button></p>
   </form>
   {% else %}
+  {% if form.non_field_errors %}<div class="error-summary" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
   <p class="muted">Administrators: <a href="{% url 'admin:login' %}">sign in with a password</a>.</p>
   {% endif %}
 </div>

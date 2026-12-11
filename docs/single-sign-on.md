@@ -240,7 +240,7 @@ certificate. Never send anyone `sp-key.pem`.
 | `SSO_ALLOWED_EMAIL_DOMAINS` | **Required.** Only these email domains may sign in. Subdomains count: `example.edu` also allows `students.example.edu`. List student and staff domains if they differ | `example.edu` |
 | `SSO_ATTR_STUDENT_ID` | The attribute or claim name that carries the student ID | the name IT gives you |
 | `SSO_BUTTON_LABEL` | Words on the sign-in button | `Sign in with your CampusName account` |
-| `LOCAL_LOGIN` | `everyone` (default) shows the username and password form too; `admins-only` shows only the campus button, with a small link for administrators to the password sign-in at `/admin/` | `admins-only` once SSO works |
+| `LOCAL_LOGIN` | `everyone` (default) shows the username and password form too; `admins-only` shows only the campus button, with a small link for administrators to the password sign-in at `/admin/`, and refuses passwords from anyone who isn't an administrator | `admins-only` once SSO works |
 | `SSO_ALLOWED_GROUPS` | If set, only people with one of these group or affiliation values may sign in | `faculty,staff,student` |
 | `SSO_ADMIN_GROUPS` | People in one of these groups become Hicsum administrators (checked at every sign-in). Leave empty to manage administrators by hand | the group IT gives you |
 | `SSO_AUTO_CREATE_USERS` | Make an account at first sign-in for anyone who doesn't have one yet. Students get theirs this way, so turning it off locks them out | `true` (default) |

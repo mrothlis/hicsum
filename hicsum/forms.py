@@ -5,19 +5,21 @@ from datetime import timedelta
 
 from django import forms
 from django.conf import settings
+from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth.forms import AuthenticationForm
 from django.utils import timezone
 
 from .models import LoginThrottle, Section
 
 LOCKED = "Too many failed sign-in attempts. Wait {minutes} minutes and try again."
+USE_CAMPUS_SIGN_IN = "Password sign-in is for administrators only. Use the campus sign-in button instead."
 
 
 def _throttle_key(username: str) -> str:
     return hashlib.sha256((username or "").strip().lower().encode()).hexdigest()
 
 
-class ThrottledLoginForm(AuthenticationForm):
+class ThrottleMixin:
     """Username and password sign-in that pauses after repeated failures.
 
     Counts are kept in the database, so every server and restart shares them.
@@ -48,6 +50,24 @@ class ThrottledLoginForm(AuthenticationForm):
         if limit:
             LoginThrottle.objects.filter(key=_throttle_key(username)).delete()
         return cleaned
+
+
+class ThrottledLoginForm(ThrottleMixin, AuthenticationForm):
+    """The sign-in page's password form.
+
+    With campus sign-in on and LOCAL_LOGIN=admins-only, only administrators
+    (staff accounts) may use a password; the check is here, not just in the
+    page, so posting the form directly doesn't get around it.
+    """
+
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+        if settings.SSO_ENABLED and settings.LOCAL_LOGIN == "admins-only" and not user.is_staff:
+            raise forms.ValidationError(USE_CAMPUS_SIGN_IN, code="campus_sign_in_only")
+
+
+class ThrottledAdminLoginForm(ThrottleMixin, AdminAuthenticationForm):
+    """The administration site's sign-in, with the same failure limits (it already admits staff only)."""
 
 
 class SectionSettingsForm(forms.ModelForm):

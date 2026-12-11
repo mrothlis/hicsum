@@ -282,7 +282,7 @@ LOGIN_LOCKOUT_MINUTES = int(os.environ.get("LOGIN_LOCKOUT_MINUTES", "15"))
 
 # --- Campus single sign-on ---------------------------------------------------
 # SSO_PROTOCOL=saml or oidc turns it on; LOCAL_LOGIN=admins-only then limits
-# username/password sign-in to superuser (break-glass) accounts. Every other
+# username/password sign-in to administrator (staff) accounts (hicsum/forms.py). Every other
 # SSO_* setting is described in config/sso.py and docs/single-sign-on.md.
 from . import sso as _sso  # noqa: E402
 
