@@ -172,7 +172,7 @@ class SectionSettingsForm(forms.ModelForm):
 class RosterUploadForm(forms.Form):
     file = forms.FileField(
         label="Roster file (CSV)",
-        help_text="A CougarVIEW class list export, or any CSV with a student ID column and names.",
+        help_text="An LMS class list export, or any CSV with a student ID column and names.",
     )
     complete = forms.BooleanField(
         required=False,
@@ -180,6 +180,12 @@ class RosterUploadForm(forms.Form):
         label="This file is the whole class",
         help_text="Students missing from the file are marked Dropped. Their past attendance is kept.",
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields[
+            "file"
+        ].help_text = f"A {settings.LMS_NAME} class list export, or any CSV with a student ID column and names."
 
     def clean_file(self):
         f = self.cleaned_data["file"]

@@ -6,7 +6,7 @@
 <h2>Roster</h2>
 <section class="card-section" aria-labelledby="upload-h">
   <h3 id="upload-h">Upload or update the roster</h3>
-  <p class="muted">A CougarVIEW grades export with Org Defined ID, Username, First Name, Last Name and Email works, and so does a class list from the registrar. You'll see every change before anything is saved.</p>
+  <p class="muted">A {{ LMS_NAME }} grades export with Org Defined ID, Username, First Name, Last Name and Email works, and so does a class list from the registrar. You'll see every change before anything is saved.</p>
   <form method="post" action="{% url 'hicsum:roster_upload' section.pk %}" enctype="multipart/form-data" class="stack" novalidate>
     {% csrf_token %}
     {% include "hicsum/_form_fields.html" %}

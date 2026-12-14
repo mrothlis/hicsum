@@ -184,6 +184,8 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 # Shown in the page header and on printed reports.
 SITE_NAME = os.environ.get("HICSUM_SITE_NAME", "Hicsum").strip() or "Hicsum"
 INSTITUTION_NAME = os.environ.get("HICSUM_INSTITUTION_NAME", "").strip()
+# What instructors call the LMS, in help text (for example CougarVIEW, or D2L).
+LMS_NAME = os.environ.get("HICSUM_LMS_NAME", "").strip() or "Brightspace"
 # The site's public address, such as https://hicsum.example.edu. Used in the
 # QR code and the short check-in address on the projector. Empty: taken from
 # each request.

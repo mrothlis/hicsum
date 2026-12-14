@@ -145,8 +145,8 @@ def d2l_grade_csv(section: Section, score: str = SCORE_PERCENT, identifier: str 
             pct = t.percent(section.late_credit)
             value = "" if pct is None else pct
         # Brightspace writes identifiers as #value in its own exports, so spreadsheets
-        # keep leading zeros. Not yet confirmed against a live CougarVIEW import:
-        # see docs/lms.md, "Check the gradebook file in a test course".
+        # keep leading zeros. Not yet confirmed against a live Brightspace import:
+        # see docs/lms-lti.md, "Check the gradebook file in a test course".
         rows.append([f"#{ident}", value, "#"])
     return _csv(rows)
 

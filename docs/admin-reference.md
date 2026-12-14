@@ -189,6 +189,7 @@ lists the common ones with comments. A change takes effect after a restart.
 |---|---|---|
 | `HICSUM_SITE_NAME` | `Hicsum` | Name in the page header and browser tab, such as `Attendance`. |
 | `HICSUM_INSTITUTION_NAME` | empty | Shown on printed reports. |
+| `HICSUM_LMS_NAME` | `Brightspace` | What instructors call your LMS (for example `CougarVIEW`), used in roster and gradebook help text. |
 | `THEME_DIR` | none | A folder of template overrides ([Your own look](#your-own-look)). |
 
 ### Check-in
