@@ -157,8 +157,8 @@ jobs:
 
           $r = Get-Page '/healthz'
           Expect "/healthz answers 200 (got $($r.Code)): $($r.Body)" ($r.Code -eq 200)
-          $home = Get-Page '/'
-          Expect "home page sends visitors to sign in (got $($home.Code))" ($home.Code -eq 302)
+          $root = Get-Page '/'
+          Expect "home page sends visitors to sign in (got $($root.Code))" ($root.Code -eq 302)
           $page = Get-Page '/accounts/login/'
           Expect "sign-in page answers 200 (got $($page.Code))" ($page.Code -eq 200)
           Expect 'sign-in page is Hicsum' ($page.Body -match 'Hicsum')
@@ -223,8 +223,8 @@ jobs:
           Write-Host "Sign-in answered $code"
           $session = [regex]::Match((Get-Content $h -Raw), 'sessionid=([^;]+)').Groups[1].Value
           if ($code -ne '302' -or -not $session) { throw 'Signing in as the demo instructor failed' }
-          $home = (curl.exe -s -H 'Host: attendance.example.edu' -H "Cookie: sessionid=$session" http://127.0.0.1/) -join "`n"
-          if (-not ($home -match 'My sections')) { throw 'The signed-in home page did not list sections' }
+          $dashboard = (curl.exe -s -H 'Host: attendance.example.edu' -H "Cookie: sessionid=$session" http://127.0.0.1/) -join "`n"
+          if (-not ($dashboard -match 'My sections')) { throw 'The signed-in home page did not list sections' }
           Write-Host 'OK   signed in and saw the sections page'
 
       - name: "Guide step 9: run the installer again while the site runs (an update)"

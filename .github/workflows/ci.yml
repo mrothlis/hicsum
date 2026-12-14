@@ -241,6 +241,7 @@ jobs:
         run: sudo ./hicsum.sh schedule-jobs && cat /etc/cron.d/hicsum
       - name: "HTTPS with Caddy (test certificate) for a real web address"
         run: |
+          echo "Anything already on ports 80 and 443?"; sudo ss -ltnp | grep -E ':(80|443) ' || echo "nothing"
           sudo ./hicsum.sh configure --yes --host attendance.example.test --https test-certificate
           sudo ./hicsum.sh restart
           for i in $(seq 1 30); do
