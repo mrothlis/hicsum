@@ -66,7 +66,7 @@ Free, open-source class attendance tracking for colleges and universities, run o
 | Rosters | CSV upload by instructors (a Brightspace grades export or any CSV with a student ID); nightly CSV files from the registrar. A read-only SIS database feed is planned. | Automated tests with fictional files |
 | LMS | A CSV file for Brightspace's *Grades, Import* ([LMS and LTI](docs/lms-lti.md)). LTI 1.3 (launch, roster sync, grade sync) is planned as an optional add-on. | Automated tests of the file format; **not yet imported into a live Brightspace** |
 | Sign-in | Usernames and passwords; campus SSO with SAML 2.0 or OpenID Connect (Shibboleth, ADFS, Entra ID, Okta, Google): [Single sign-on](docs/single-sign-on.md) | Automated tests; not yet with a live identity provider |
-| Hosting | [Linux with Docker](docs/install/linux-docker.md) (recommended), [Linux without Docker](docs/install/linux-service.md), [Windows Server with IIS](docs/install/windows-iis.md), [Azure](docs/install/azure.md), [AWS](docs/install/aws.md), [Google Cloud](docs/install/google-cloud.md), or any container platform ([choose your setup](docs/INSTALL.md)) | The Linux (with and without Docker) and Windows Server guides run automatically on fresh machines on every change; the cloud container settings are simulated; not yet deployed to real cloud accounts |
+| Hosting | [Linux with Docker](docs/install/linux-docker.md) (recommended), [Linux without Docker](docs/install/linux-service.md), [Windows Server with IIS](docs/install/windows-iis.md), [Azure](docs/install/azure.md), [AWS](docs/install/aws.md), [Google Cloud](docs/install/google-cloud.md), or any container platform ([choose your setup](docs/INSTALL.md)) | The Linux guides (with and without Docker) run automatically on fresh machines on every change, and the Windows Server guide when its files change and weekly; the cloud container settings are simulated; not yet deployed to real cloud accounts |
 | Database | PostgreSQL (recommended); SQL Server, Azure SQL, MySQL or MariaDB ([Databases](docs/install/databases.md)); SQLite for trials | Full test suite on PostgreSQL, SQL Server 2022, MySQL 8.4 and SQLite on every change; MariaDB not separately |
 
 ## Try it on your own computer (fictional data)
@@ -94,7 +94,7 @@ window for the student to try check-in.
 - The install guides, run automatically on fresh machines on every change: Linux with Docker
   (`hicsum.sh`, including HTTPS, backup and restore), Linux without Docker (including the
   nightly job, backup, restore and removal), and Windows Server 2022 and 2025 with IIS
-  (install, sign-in, nightly task, update and removal). The container is also started the way
+  (install, sign-in, nightly task and update; removal not yet in a passing run). The container is also started the way
   Cloud Run, Azure Container Apps, ECS and OpenShift start it.
 - Every main page in a real browser (Chromium) with axe-core's WCAG 2.1 A and AA rules and the
   Content Security Policy, with every optional feature turned on, plus the full flow: take
