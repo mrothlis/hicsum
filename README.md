@@ -94,7 +94,7 @@ window for the student to try check-in.
 - The install guides, run automatically on fresh machines on every change: Linux with Docker
   (`hicsum.sh`, including HTTPS, backup and restore), Linux without Docker (including the
   nightly job, backup, restore and removal), and Windows Server 2022 and 2025 with IIS
-  (install, sign-in, nightly task and update; removal not yet in a passing run). The container is also started the way
+  (install, sign-in, nightly task, update and removal). The container is also started the way
   Cloud Run, Azure Container Apps, ECS and OpenShift start it.
 - Every main page in a real browser (Chromium) with axe-core's WCAG 2.1 A and AA rules and the
   Content Security Policy, with every optional feature turned on, plus the full flow: take

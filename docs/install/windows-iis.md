@@ -11,8 +11,7 @@ also schedules the nightly attendance jobs.
 > change, every week, and on demand: steps 2 to 4 (IIS, HttpPlatformHandler,
 > Python from python.org, the installer, with SQL Server Express and with
 > SQLite), the checks in step 6, the nightly task in step 7, an update
-> (step 9) and removal (step 11). Everything up to the update has passed;
-> removal hasn't yet completed in a passing run. Those tests can't cover the HTTPS
+> (step 9) and removal (step 11). All of those steps pass. Those tests can't cover the HTTPS
 > certificate and binding (step 5), URL Rewrite, a real mail server, or your
 > own network and database server, so try it on a test server first and
 > report what happens on the project's GitHub page.
