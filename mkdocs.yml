@@ -109,6 +109,7 @@ nav:
   - Reference:
       - Glossary: glossary.md
       - Decisions: decisions.md
+      - Notes for USG institutions: usg.md
       - Changelog: https://github.com/mrothlis/hicsum/blob/main/CHANGELOG.md
   - Contributing:
       - How to contribute: https://github.com/mrothlis/hicsum/blob/main/CONTRIBUTING.md

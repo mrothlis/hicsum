@@ -44,6 +44,10 @@ costs are hosting and staff time.
 
 ## Offices to involve
 
+At a University System of Georgia institution, see also
+[Notes for USG institutions](usg.md).
+
+
 - [ ] **Legal or contracts office**: the review your institution requires
       before using new software, even free software (at Columbus State
       University, a CARF filed with Legal Affairs).

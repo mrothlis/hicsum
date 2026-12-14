@@ -38,4 +38,5 @@ go-live checklist) · [Administration reference](admin-reference.md) ·
 **Reviews:** [For decision makers](adopting.md) ·
 [Security, privacy and FERPA](security.md) ·
 [Accessibility report (draft)](accessibility.md) ·
-[Decisions](decisions.md)
+[Decisions](decisions.md) ·
+[Notes for USG institutions](usg.md) (optional)
