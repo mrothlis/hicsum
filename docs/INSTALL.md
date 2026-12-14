@@ -59,7 +59,9 @@ these steps at the right moment; every guide ends at
 
 - Campus single sign-on (SAML 2.0 such as Shibboleth or ADFS, or OpenID
   Connect such as Microsoft Entra ID, Okta or Google), which students need to
-  check in themselves: **[Single sign-on](single-sign-on.md)**.
+  check in themselves: **[Single sign-on](single-sign-on.md)**. Send your
+  identity team the request as soon as you know the site's address:
+  registering a new application with them often takes days.
 - Rosters, from instructors' LMS exports or nightly files from the registrar:
   **[Rosters](rosters.md)**.
 - Your LMS: today, a gradebook file for Brightspace (D2L) and others; LTI 1.3

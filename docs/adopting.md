@@ -55,7 +55,8 @@ At a University System of Georgia institution, see also
       review. Hand them [security.md](security.md). Ask them too before
       allowing the optional location check at check-in.
 - [ ] **Central IT**: the server, web address, HTTPS certificate, backups and
-      campus sign-on.
+      campus sign-on (registering Hicsum with your SAML or OpenID Connect
+      sign-in service; [what to send them](single-sign-on.md#step-2-send-the-request-to-your-identity-team)).
 - [ ] **Registrar**: FERPA practice, the retention period, whether these
       records are official attendance records, and whether absence alert
       emails may go to advisors.
