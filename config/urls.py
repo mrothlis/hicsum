@@ -3,10 +3,11 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
-from hicsum.forms import ThrottledLoginForm
+from hicsum.forms import ThrottledAdminLoginForm, ThrottledLoginForm
 
 admin.site.site_header = "Hicsum administration"
 admin.site.site_title = "Hicsum administration"
+admin.site.login_form = ThrottledAdminLoginForm
 
 urlpatterns = [
     path(
