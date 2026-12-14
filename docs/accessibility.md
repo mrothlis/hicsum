@@ -106,8 +106,8 @@ report.
 ## Known issues
 
 None recorded yet. Please report what you find through the
-[issue tracker](https://github.com/mrothlis/hicsum/issues) (choose
-"Accessibility problem").
+[issue tracker](https://github.com/mrothlis/hicsum/issues) (a bug report
+saying which page, browser and assistive technology).
 
 ## Keeping this report current
 

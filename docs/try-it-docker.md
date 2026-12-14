@@ -47,4 +47,4 @@ touches real student data.
 
 This setup is for a trial on one computer only: it has no HTTPS and a
 password everyone knows. For a real server, follow
-[Install: choose your setup](install/README.md).
+[Install: choose your setup](INSTALL.md).
