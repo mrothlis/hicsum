@@ -17,8 +17,8 @@ There are two good ways to run Hicsum on Google Cloud.
 Google charges for what these create. Check the
 [Google Cloud pricing calculator](https://cloud.google.com/products/calculator)
 and your institution's approval process for cloud services first. Hicsum
-holds student education records: use a project and region your security
-office has approved for FERPA data.
+holds confidential student records: use a project and region your security
+office has approved for confidential student data.
 
 ## The virtual machine way
 
@@ -147,7 +147,7 @@ gcloud run services update hicsum --region=$REGION --remove-secrets=DJANGO_SUPER
 
 ## 6. Use your own web address
 
-Ask whoever runs your campus DNS and web services which they prefer:
+Ask whoever runs your DNS and web services which they prefer:
 
 - **Cloud Run domain mapping**: in the console, open Cloud Run, then
   **Manage custom domains**, and follow the steps (available in some
@@ -166,9 +166,9 @@ gcloud run services update hicsum --region=$REGION \
 (The `^|^` at the start tells `gcloud` that `|` separates the settings, so
 the commas stay inside each value.)
 
-## 7. Set it up for your campus
+## 7. Set it up for your institution
 
-Follow **[Set up Hicsum for your campus](set-up.md)** (skip its step 1:
+Follow **[Set up Hicsum for your institution](set-up.md)** (skip its step 1:
 your admin login exists). Where it says `python manage.py`, see
 [Running a command](#running-a-command); to change a setting:
 
@@ -270,7 +270,7 @@ gcloud run services update hicsum --region=$REGION --update-env-vars=DJANGO_HSTS
 ## 9b. Absence alert emails (optional)
 
 Ask IT for a mail relay that accepts **port 587 with a login** (cloud
-platforms block port 25): your campus relay, Microsoft 365 or Google
+platforms block port 25): your institution relay, Microsoft 365 or Google
 Workspace SMTP relay, or similar, plus an approved sender address. Store
 the relay's password, then give the settings to the app and to the
 `hicsum-manage` job, which sends the emails (change the values to yours):

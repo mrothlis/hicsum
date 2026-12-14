@@ -760,7 +760,7 @@ def _file_stem(section) -> str:
 def export_full(request, pk: int):
     access = section_for(request, pk, export=True)
     audit.record("export.full", request.user, access.section)
-    return _download(reports.full_csv(access.section), f"attendance-{_file_stem(access.section)}-FERPA.csv")
+    return _download(reports.full_csv(access.section), f"attendance-{_file_stem(access.section)}-CONFIDENTIAL.csv")
 
 
 @login_required
@@ -774,7 +774,7 @@ def export_grades(request, pk: int):
     score, identifier = form.cleaned_data["score"], form.cleaned_data["identifier"]
     audit.record("export.grades", request.user, access.section, score=score, identifier=identifier)
     content = reports.d2l_grade_csv(access.section, score, identifier)
-    return _download(content, f"grades-{_file_stem(access.section)}-FERPA.csv")
+    return _download(content, f"grades-{_file_stem(access.section)}-CONFIDENTIAL.csv")
 
 
 # --- Administrators ---------------------------------------------------------------------------
@@ -798,7 +798,7 @@ def last_attended(request):
                 content = reports.term_course_csv(report)
             else:
                 content = reports.term_student_csv(report)
-            return _download(content, f"last-attended-{term.code}-by-{by}-FERPA.csv")
+            return _download(content, f"last-attended-{term.code}-by-{by}-CONFIDENTIAL.csv")
     return render(
         request,
         "hicsum/last_attended.html",

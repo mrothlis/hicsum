@@ -1,7 +1,8 @@
 """What Hicsum stores.
 
-Attendance marks are student education records under FERPA. Store only what
-attendance needs: no Social Security numbers, no grades other than the
+Attendance marks are confidential student records (education records under
+FERPA in the United States, personal data under the GDPR in Europe). Store only what
+attendance needs: no national identification numbers, no grades other than the
 attendance score, no reasons for absences, no photos and no locations (the
 optional location check keeps only pass or fail). See
 docs/security.md for the full list and who can see what.

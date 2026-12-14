@@ -15,7 +15,7 @@ Python 3.10 or newer, which all of them include).
 > 7), a backup and restore (step 7) and removal (step 10). Those tests
 > can't cover Let's Encrypt or your own certificate (step 4), a database IT
 > runs, updates from one released version to the next (none exist yet), or
-> your campus network, so try it on a test server first.
+> your institution's network, so try it on a test server first.
 
 If Docker is allowed, the [Linux server with Docker](linux-docker.md) guide
 is simpler to keep running (its `check` command finds most problems for
@@ -151,7 +151,7 @@ Skip this if the installer said `HTTPS is on.`
 
   **You should see** `syntax is ok` and `test is successful`.
 
-- **A campus load balancer or web server in front that handles HTTPS**:
+- **An institution load balancer or web server in front that handles HTTPS**:
   point it at this server's port 80. Then tell Hicsum that visitors arrive
   over HTTPS. Open the web server settings:
 
@@ -175,7 +175,7 @@ sudo hicsum-manage createsuperuser
 Choose a username, an email (optional) and a long password: this login can
 see every student's attendance.
 
-Then follow **[Set up Hicsum for your campus](set-up.md)**. On this setup,
+Then follow **[Set up Hicsum for your institution](set-up.md)**. On this setup,
 wherever it says `python manage.py`, type `sudo hicsum-manage`. To change a
 setting:
 
@@ -323,9 +323,9 @@ Ask IT for:
 
 ## 7b. Absence alert emails (optional)
 
-Skip this unless your campus will use absence alert emails (see
-[Security, privacy and FERPA](../security.md#absence-alert-emails-optional)
-for who to ask first). Ask IT for the campus mail relay's name and port,
+Skip this unless your institution will use absence alert emails (see
+[Security and privacy](../security.md#absence-alert-emails-optional)
+for who to ask first). Ask IT for the institution's mail relay's name and port,
 permission for this server to send through it, and an approved sender
 address. Then add their answers to `/opt/hicsum/.env`:
 
@@ -422,7 +422,7 @@ database, so going back needs both.
 | "Bad Request (400)" | The address you typed isn't in `DJANGO_ALLOWED_HOSTS` in `.env`. Add it, then restart. |
 | "CSRF verification failed" when signing in | HTTPS isn't on yet, or you used `http://`. Finish [step 4](#4-turn-on-https). |
 | The check-in QR code opens the wrong address | Set `HICSUM_SITE_URL` in `.env` to the `https://` address students use, then restart. |
-| certbot fails | Let's Encrypt must reach this server on ports 80 and 443 at its public address. On a campus-only server, use a certificate from IT instead. |
+| certbot fails | Let's Encrypt must reach this server on ports 80 and 443 at its public address. On a server reachable only internally, use a certificate from IT instead. |
 | `nginx: [emerg] ... Address already in use` | Another web server (often Apache) uses port 80: `sudo systemctl disable --now apache2`, then `sudo systemctl restart nginx`. |
 | `healthz` says `database unavailable` | See [Checking the connection](databases.md#checking-the-connection). |
 | The nightly jobs failed | `journalctl -u hicsum-nightly -n 50`, or run them by hand: `sudo hicsum-manage run_nightly`. |

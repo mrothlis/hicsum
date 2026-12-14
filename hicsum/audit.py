@@ -1,7 +1,7 @@
 """The audit trail: who looked at or changed student records.
 
 Each event is kept in the database (Admin, Audit events) and written to the
-"hicsum.audit" logger, so a campus log system can collect it too.
+"hicsum.audit" logger, so a central log system can collect it too.
 Student network addresses are never recorded.
 """
 

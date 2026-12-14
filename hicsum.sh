@@ -247,7 +247,7 @@ cmd_configure() {
   [ -n "$tz" ] || tz="$(env_get TIME_ZONE)"
   [ -n "$tz" ] || tz="America/New_York"
   if [ "$assume_yes" = no ]; then
-    say "3. Time zone of your campus, as a name like America/New_York, America/Chicago,"
+    say "3. Time zone of your institution, as a name like America/New_York, America/Chicago,"
     say "   America/Denver, America/Los_Angeles or Europe/London."
     ask "   Time zone" "$tz"; tz="$REPLY"
     say ""
@@ -322,7 +322,7 @@ DJANGO_DEBUG=false
 POSTGRES_PASSWORD=$dbpass
 DATABASE_URL=postgres://hicsum:$dbpass@db:5432/hicsum
 
-# --- Campus ---
+# --- Institution ---
 TIME_ZONE=$tz
 
 # --- Everything else (check-in, records, alert emails, sign-in, rosters) ---
@@ -726,7 +726,7 @@ print(get_user_model().objects.filter(is_superuser=True).count(), Term.objects.c
       if [ "$code" = "200" ] && [ "$(env_get HTTPS_MODE)" = "test-certificate" ]; then
         ok "https://$host works (test certificate: browsers will show a warning)"
       elif [ "$code" = "200" ] && [ "$(env_get HTTPS_MODE)" = "own-certificate" ]; then
-        note "https://$host works, but this server doesn't trust its certificate. That's fine if your campus uses its own certificate authority; otherwise make sure certificate.pem includes the intermediate certificates."
+        note "https://$host works, but this server doesn't trust its certificate. That's fine if your institution uses its own certificate authority; otherwise make sure certificate.pem includes the intermediate certificates."
       elif [ "$code" = "200" ]; then
         bad "https://$host answers, but its certificate isn't trusted yet. See: sudo ./hicsum.sh logs caddy"
       else

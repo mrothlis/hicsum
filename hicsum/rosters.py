@@ -5,7 +5,7 @@ Two kinds of file are accepted:
 * One section's roster, uploaded by its instructor: a Brightspace (D2L)
   class list export, or any CSV with a student ID and names. Column names are
   matched loosely (see ALIASES), so most exports work without editing.
-* Campus-wide files from the SIS, read by ``manage.py sync_rosters`` from
+* Institution-wide files from the SIS, read by ``manage.py sync_rosters`` from
   ROSTER_CSV_DIR every night: terms.csv, sections.csv, enrollments.csv and
   staff.csv. See docs/rosters.md for their columns.
 
@@ -241,7 +241,7 @@ def apply(section: Section, rows: list[RosterRow], complete: bool, today: date |
     return changes
 
 
-# --- Campus-wide files (manage.py sync_rosters) --------------------------------
+# --- Institution-wide files (manage.py sync_rosters) --------------------------------
 
 
 def _parse_date(value: str) -> date | None:

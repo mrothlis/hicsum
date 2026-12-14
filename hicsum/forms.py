@@ -22,9 +22,9 @@ class ThrottleMixin:
     """Username and password sign-in that pauses after repeated failures.
 
     Counts are kept in the database, so every server and restart shares them.
-    Campus single sign-on does its own throttling. With campus sign-in on and
+    Single sign-on does its own throttling. With single sign-on on and
     LOCAL_LOGIN=admins-only, passwords work only for superusers (the
-    break-glass account if campus sign-in is down).
+    break-glass account if single sign-on is down).
     """
 
     def clean(self):
@@ -55,7 +55,7 @@ class ThrottleMixin:
     def confirm_login_allowed(self, user):
         if settings.SSO_ENABLED and settings.LOCAL_LOGIN == "admins-only" and not user.is_superuser:
             # Same answer as a wrong password, so the page doesn't reveal
-            # whether a password was right. The page itself says to use campus sign-in.
+            # whether a password was right. The page itself says to use single sign-on.
             raise forms.ValidationError(
                 self.error_messages["invalid_login"],
                 code="invalid_login",

@@ -9,13 +9,13 @@ every step spelled out. Technical words are in the [glossary](glossary.md).
 | If you are… | Read first | Then |
 |---|---|---|
 | **Just looking** | [Feature guide](feature-guide.md) (with screenshots) | [Try it on your own computer](try-it-docker.md) |
-| **Deciding whether to adopt it** | [For decision makers](adopting.md) | [Security, privacy and FERPA](security.md), [Accessibility report (draft)](accessibility.md) |
-| **Installing it** (campus IT) | [Install: choose your setup](INSTALL.md) | [Set up Hicsum for your campus](install/set-up.md), [Administration reference](admin-reference.md) |
-| **Running it** (administrator) | [Set up Hicsum for your campus](install/set-up.md) | [Rosters](rosters.md), [Single sign-on](single-sign-on.md), [LMS and LTI](lms-lti.md) |
+| **Deciding whether to adopt it** | [For decision makers](adopting.md) | [Security and privacy](security.md), [Accessibility report (draft)](accessibility.md) |
+| **Installing it** (IT staff) | [Install: choose your setup](INSTALL.md) | [Set up Hicsum for your institution](install/set-up.md), [Administration reference](admin-reference.md) |
+| **Running it** (administrator) | [Set up Hicsum for your institution](install/set-up.md) | [Rosters](rosters.md), [Single sign-on](single-sign-on.md), [LMS and LTI](lms-lti.md) |
 | **Teaching with it** | [Instructor quick start](instructor-guide.md) (also as a [one-page PDF](faculty-quick-start.pdf)) | [Feature guide](feature-guide.md#instructors) |
 | **Checking in** (students) | [Student guide](student-guide.md) | |
-| **Reviewing security** | [Security, privacy and FERPA](security.md) | [HECVAT-style summary](security.md#hecvat-style-summary) |
-| **Changing the code** | [CONTRIBUTING.md](../CONTRIBUTING.md) | [Decisions](decisions.md), [GOVERNANCE.md](../GOVERNANCE.md) |
+| **Reviewing security** | [Security and privacy](security.md) | [Security review summary](security.md#security-review-summary) |
+| **Changing the code** | [CONTRIBUTING.md](../CONTRIBUTING.md) | [Design decisions](decisions.md), [GOVERNANCE.md](../GOVERNANCE.md) |
 
 ## Every guide
 
@@ -26,7 +26,7 @@ every step spelled out. Technical words are in the [glossary](glossary.md).
 [AWS](install/aws.md) · [Google Cloud](install/google-cloud.md) ·
 [Databases](install/databases.md)
 
-**Set up and run:** [Set up for your campus](install/set-up.md) (with the
+**Set up and run:** [Set up for your institution](install/set-up.md) (with the
 go-live checklist) · [Administration reference](admin-reference.md) ·
 [Rosters](rosters.md) · [Single sign-on](single-sign-on.md) ·
 [LMS and LTI](lms-lti.md)
@@ -36,7 +36,6 @@ go-live checklist) · [Administration reference](admin-reference.md) ·
 [Student guide](student-guide.md)
 
 **Reviews:** [For decision makers](adopting.md) ·
-[Security, privacy and FERPA](security.md) ·
+[Security and privacy](security.md) ·
 [Accessibility report (draft)](accessibility.md) ·
-[Decisions](decisions.md) ·
-[Notes for USG institutions](usg.md) (optional)
+[Design decisions](decisions.md)

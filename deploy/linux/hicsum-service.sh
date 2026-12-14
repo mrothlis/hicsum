@@ -234,7 +234,7 @@ cmd_install() {
   say "   later      Set it up later or with your own certificate (see the guide)"
   ask "   HTTPS" "automatic"; https="$REPLY"
   say ""
-  ask "4. Campus time zone" "$(env_get TIME_ZONE | grep . || echo America/New_York)"; tz="$REPLY"
+  ask "4. Local time zone" "$(env_get TIME_ZONE | grep . || echo America/New_York)"; tz="$REPLY"
   [ ! -d /usr/share/zoneinfo ] || [ -f "/usr/share/zoneinfo/$tz" ] || die "\"$tz\" isn't a time zone name."
 
   local kind="local"

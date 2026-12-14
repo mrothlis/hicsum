@@ -73,7 +73,7 @@ ID column works, so exports from other LMSs usually do too. See
 
 ## Why not the LMS's own attendance tool?
 
-Several LMSs have an attendance tool of their own. Hicsum is for campuses
+Several LMSs have an attendance tool of their own. Hicsum is for institutions
 that want something those tools don't offer, such as rotating check-in codes
 on a projector, optional safeguards against checking in for a friend, and
 term-wide last-date-attended reports for administrators.
@@ -109,7 +109,7 @@ needs your campus's software review first. They would:
    listed here when LTI is built.
 2. Turn on the services Hicsum would use: names and roles (roster) and
    grades, with the student email and the SIS or org-defined ID, so students
-   are matched the same way as campus sign-in matches them.
+   are matched the same way as single sign-on matches them.
 3. Make the tool available to a test course first, then to the courses that
    want it.
 4. Send back the LMS's own registration details (issuer, client ID,

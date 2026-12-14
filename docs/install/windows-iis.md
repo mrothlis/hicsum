@@ -42,9 +42,9 @@ Microsoft SQL Server; PostgreSQL and MySQL for Windows also work
 >
 > 1. A **Windows Server 2022** (or 2019/2025) virtual machine with 2 CPU
 >    cores, 4 GB of memory and 40 GB of disk, and an administrator login I
->    can use over Remote Desktop. It will hold student education records
+>    can use over Remote Desktop. It will hold confidential student records
 >    (attendance), so it should sit in the network zone your security
->    office uses for FERPA data.
+>    office uses for confidential student data.
 > 2. An **empty SQL Server database** named `hicsum` and a SQL login that
 >    owns it (see [Databases](databases.md#what-to-ask-your-database-team-for)).
 > 3. **Outbound internet access** from the server to `python.org`,
@@ -52,11 +52,11 @@ Microsoft SQL Server; PostgreSQL and MySQL for Windows also work
 >    `download.microsoft.com`, to install and update the software.
 > 4. A **web address** such as `attendance.example.edu` pointing at the
 >    server, with ports **80 and 443** open to students and staff (on and
->    off campus, since students check in from their phones, often on the
+>    off the internal network, since students check in from their phones, often on the
 >    cellular network).
 > 5. An **HTTPS certificate** for that address, installed in the server's
 >    certificate store (or as a `.pfx` file with its password).
-> 6. *Only if you'll use absence alert emails:* the campus mail relay's
+> 6. *Only if you'll use absence alert emails:* the institution's mail relay's
 >    name and port (SMTP), permission for this server to send through it,
 >    and an approved sender address such as `attendance-noreply@example.edu`.
 
@@ -216,7 +216,7 @@ Open `https://YOUR-ADDRESS/healthz`; **you should see** `ok`.
 HTTPS isn't optional for Hicsum: students sign in on their phones, and the
 optional location check only works on `https://` pages.
 
-> **A campus load balancer in front that handles HTTPS?** Skip steps 1 to 3
+> **A load balancer in front that handles HTTPS?** Skip steps 1 to 3
 > and point the load balancer at this server's port 80. Hicsum already
 > treats every visit as HTTPS (`--url-scheme=https` in `web.config`). Ask IT
 > to allow port 80 on this server only from the load balancer.
@@ -232,7 +232,7 @@ C:\Hicsum\deploy\windows\manage.cmd createsuperuser
 ```
 
 Choose a username, an email (optional) and a strong password. Then follow
-**[Set up Hicsum for your campus](set-up.md)**. On this setup, wherever it
+**[Set up Hicsum for your institution](set-up.md)**. On this setup, wherever it
 says `python manage.py`, type `C:\Hicsum\deploy\windows\manage.cmd`.
 
 To change a setting, edit the settings file in Notepad, then restart the
@@ -274,7 +274,7 @@ Also back up `C:\Hicsum\.env` (it holds the secret key and database
 password) and the `C:\Hicsum\data` folder (roster files, if you use them)
 with the server's regular backups.
 
-The backups hold **student education records**, so **ask for them to be
+The backups hold **confidential student records**, so **ask for them to be
 encrypted**, and kept no longer than your retention period:
 
 - **The database:** ask the database team to use SQL Server's backup
@@ -307,7 +307,7 @@ After a week without problems, raise it to `31536000` (one year).
 
 Ask IT for:
 
-- **TLS settings:** only TLS 1.2 and 1.3 on this server. Most campuses apply
+- **TLS settings:** only TLS 1.2 and 1.3 on this server. Most institutions apply
   this with their Windows Server security baseline.
 - **Windows updates:** this server in the normal monthly patching.
 - **Logs:** Hicsum's log, including the audit trail of who did what, is in
@@ -318,8 +318,8 @@ Ask IT for:
 
 ## 8b. Absence alert emails (optional)
 
-Skip this unless your campus will use absence alert emails (see
-[Security, privacy and FERPA](../security.md#absence-alert-emails-optional)
+Skip this unless your institution will use absence alert emails (see
+[Security and privacy](../security.md#absence-alert-emails-optional)
 for who to ask first). Add the mail team's answers to `C:\Hicsum\.env`
 (`notepad C:\Hicsum\.env`):
 

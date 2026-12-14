@@ -17,8 +17,8 @@ There are two good ways to run Hicsum in Azure.
 Azure charges for what these create (the database, the app, the container
 registry). Check the [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/)
 and your institution's approval process for cloud services first. Hicsum
-holds student education records: choose a region and subscription your
-security office has approved for FERPA data.
+holds confidential student records: choose a region and subscription your
+security office has approved for confidential student data.
 
 ## The virtual machine way
 
@@ -46,7 +46,7 @@ for PostgreSQL (step 3 below) and see
 You need:
 
 - An Azure **subscription** where you may create resources (ask IT; many
-  campuses have one for departments), and the **Contributor** role on it or
+  institutions have one for departments), and the **Contributor** role on it or
   on a resource group.
 - Nothing installed on your computer: every command runs in **Azure Cloud
   Shell**, a command window in your browser.
@@ -165,7 +165,7 @@ Hicsum creates or updates the database tables each time it starts.
 1. In the portal, open the **hicsum** container app, then **Custom
    domains**, **Add custom domain**, with **Managed certificate**.
 2. Enter your address (such as `attendance.example.edu`). Azure shows two
-   DNS records (a CNAME and a TXT record); ask whoever runs your campus DNS
+   DNS records (a CNAME and a TXT record); ask whoever runs your DNS
    to add them, then choose **Validate** and **Add**. Azure issues and
    renews the certificate.
 3. Tell Hicsum the new address (keep the Azure one too). The QR code on the
@@ -178,9 +178,9 @@ Hicsum creates or updates the database tables each time it starts.
        HICSUM_SITE_URL=https://attendance.example.edu
    ```
 
-## 7. Set it up for your campus
+## 7. Set it up for your institution
 
-Follow **[Set up Hicsum for your campus](set-up.md)** (skip its step 1:
+Follow **[Set up Hicsum for your institution](set-up.md)** (skip its step 1:
 your admin login exists). Where it says `python manage.py`, see
 [Running a command](#running-a-command); where it says to change a
 setting, see [Changing a setting](#changing-a-setting).
@@ -279,7 +279,7 @@ az containerapp update --name hicsum --resource-group $RG --set-env-vars DJANGO_
 ## 9b. Absence alert emails (optional)
 
 Ask IT for a mail relay that accepts **port 587 with a login** (cloud
-platforms block port 25): your campus relay, Microsoft 365 or Google
+platforms block port 25): your institution relay, Microsoft 365 or Google
 Workspace SMTP relay, or similar, plus an approved sender address. Put its
 details in these variables (change the values to yours):
 

@@ -20,7 +20,7 @@ with debug off (see `.github/workflows/ci.yml`, job *browser*), then
   than attendance needs. Any new view or download of student records goes in
   the audit trail and has a permission test.
 - **Accessibility.** New pages pass the browser checks. Status is never
-  shown by colour alone.
+  shown by color alone.
 - **Honest docs.** Say what has and hasn't been tested on real systems.
 - **No inline scripts.** The Content Security Policy blocks them.
 
@@ -47,7 +47,7 @@ mkdocs build --strict   # what CI runs: fails on broken links and anchors
 A new page must also be added to `nav:` in `mkdocs.yml`. Write for readers
 with little systems experience: plain words, full sentences, every step
 spelled out, and a link to the [glossary](docs/glossary.md) for technical
-terms. Screenshots use the fictional demo campus and need alt text; rebuild
+terms. Screenshots use the fictional demo institution and need alt text; rebuild
 them as described in the [feature guide](docs/feature-guide.md#rebuilding-the-screenshots).
 The faculty quick-start PDF is built from `docs/quick-start/` with
 `docs/quick-start/build.js`.
@@ -66,7 +66,7 @@ set `version` in `pyproject.toml` and `CITATION.cff`, merge, then tag the
 merge commit (`git tag v0.1.0-alpha && git push origin v0.1.0-alpha`) and
 create a GitHub release from the tag with the same notes.
 
-Attach the software bill of materials (SBOM) to the release, so campus IT can
+Attach the software bill of materials (SBOM) to the release, so IT staff can
 see every package the release runs with: open the CI run for the tagged
 commit, download the `sbom` artifact, and add `hicsum-sbom.cdx.json` to the
 release, renamed with the version.

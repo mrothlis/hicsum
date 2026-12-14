@@ -1,12 +1,12 @@
-"""Who someone is after campus single sign-on, and which account they get.
+"""Who someone is after single sign-on, and which account they get.
 
 Adapted from Syllabrary. django-allauth handles the SAML / OpenID Connect
 exchange; this decides what happens next:
 
-1. Read email, names, student ID and groups from what the campus service sent
+1. Read email, names, student ID and groups from what the sign-in service sent
    (attribute names in settings.SSO_ATTRIBUTES).
 2. Refuse people outside SSO_ALLOWED_EMAIL_DOMAINS or SSO_ALLOWED_GROUPS.
-3. Find their account: one already linked to this campus identity, else an
+3. Find their account: one already linked to this single sign-on identity, else an
    account with the same email (never a staff or superuser account unless
    SSO_LINK_STAFF_BY_EMAIL / SSO_LINK_SUPERUSERS say so), else create one if
    SSO_AUTO_CREATE_USERS is on.
@@ -101,7 +101,7 @@ def email_verified(sociallogin) -> bool | None:
 
 
 def refuse(request, title: str, message: str, ask_it: str = "") -> ImmediateHttpResponse:
-    log.warning("Campus sign-in refused: %s", title)
+    log.warning("Single sign-on refused: %s", title)
     response = render(
         request,
         "registration/sso_refused.html",
@@ -164,8 +164,8 @@ def find_or_create_user(request, identity: Identity):
                 request,
                 "This is an administrator account",
                 "Your email address belongs to an administrator account. To keep administrator accounts "
-                "safe, campus sign-in does not connect to them on its own.",
-                "Ask another administrator to connect your campus sign-in to this account by hand "
+                "safe, single sign-on does not connect to them on its own.",
+                "Ask another administrator to connect your single sign-on to this account by hand "
                 "(docs/single-sign-on.md). Until then, sign in with your username and password.",
             )
         if not user.is_active:
@@ -180,7 +180,7 @@ def find_or_create_user(request, identity: Identity):
         raise refuse(
             request,
             "No account for you yet",
-            "Campus sign-in worked, but no instructor or student record matches you.",
+            "Single sign-on worked, but no instructor or student record matches you.",
             "If you teach or take a class here, ask your instructor or the attendance administrator.",
         )
     base = identity.email.split("@")[0] or "user"
@@ -202,9 +202,9 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
             if not identity.email:
                 raise refuse(
                     request,
-                    "Campus sign-in did not send your email address",
+                    "Single sign-on did not send your email address",
                     "Hicsum needs your email address to find your classes.",
-                    "Ask campus IT to release the email (mail) attribute to this site.",
+                    "Ask your IT team to release the email (mail) attribute to this site.",
                 )
             if settings.SSO_PROTOCOL == "oidc":
                 verified = email_verified(sociallogin)
@@ -212,9 +212,9 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
                     raise refuse(
                         request,
                         "Your email address isn't verified",
-                        "The campus sign-in service says it has not checked that this email address belongs "
+                        "The sign-in service says it has not checked that this email address belongs "
                         "to you, so Hicsum can't use it to find your classes.",
-                        "Ask campus IT to verify the email address on your account, or to send the "
+                        "Ask your IT team to verify the email address on your account, or to send the "
                         "email_verified claim to this site.",
                     )
             if not domain_allowed(identity.email):
@@ -227,7 +227,7 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
                 raise refuse(
                     request,
                     "Your account isn't allowed to sign in here",
-                    "Campus sign-in worked, but your account is not in a group allowed to use this site.",
+                    "Single sign-on worked, but your account is not in a group allowed to use this site.",
                 )
             if sociallogin.is_existing:
                 user = sociallogin.user
@@ -244,14 +244,14 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
 
     def on_authentication_error(self, request, provider, error=None, exception=None, extra_context=None):
         if error == AuthError.CANCELLED:
-            messages.info(request, "Campus sign-in was cancelled.")
+            messages.info(request, "Single sign-on was cancelled.")
             raise ImmediateHttpResponse(redirect("login"))
-        log.warning("Campus sign-in failed: %s %s", error, exception or "")
+        log.warning("Single sign-on failed: %s %s", error, exception or "")
         raise refuse(
             request,
-            "Campus sign-in didn't finish",
-            "The campus sign-in service did not complete the sign-in. Try again.",
-            'Ask the administrator to check the server log for "Campus sign-in failed".',
+            "Single sign-on didn't finish",
+            "The sign-in service did not complete the sign-in. Try again.",
+            'Ask the administrator to check the server log for "Single sign-on failed".',
         )
 
 

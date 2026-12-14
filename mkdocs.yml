@@ -94,7 +94,7 @@ nav:
       - Google Cloud: install/google-cloud.md
       - Databases: install/databases.md
   - Set up and run:
-      - Set up for your campus: install/set-up.md
+      - Set up for your institution: install/set-up.md
       - Administration reference: admin-reference.md
       - Rosters: rosters.md
       - Single sign-on: single-sign-on.md
@@ -103,13 +103,12 @@ nav:
       - Instructor quick start: instructor-guide.md
       - Student guide: student-guide.md
   - Security & accessibility:
-      - Security, privacy and FERPA: security.md
+      - Security and privacy: security.md
       - Accessibility report (draft): accessibility.md
       - Reporting a vulnerability: https://github.com/mrothlis/hicsum/blob/main/SECURITY.md
   - Reference:
       - Glossary: glossary.md
-      - Decisions: decisions.md
-      - Notes for USG institutions: usg.md
+      - Design decisions: decisions.md
       - Changelog: https://github.com/mrothlis/hicsum/blob/main/CHANGELOG.md
   - Contributing:
       - How to contribute: https://github.com/mrothlis/hicsum/blob/main/CONTRIBUTING.md

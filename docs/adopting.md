@@ -1,25 +1,26 @@
 # For decision makers
 
-A short brief for provosts, registrars, deans and CIOs deciding whether to
-pilot Hicsum.
+A short brief for academic leaders, registrars and IT leaders deciding
+whether to pilot Hicsum.
 
 ## What it does
 
 Instructors take attendance on a one-tap grid, or turn on student check-in:
 the classroom screen shows a code that changes every 30 seconds, and students
-enter it on their phones after signing in with their campus account. Totals,
+enter it on their phones after signing in with their institutional account. Totals,
 percentages and the last date each student attended are calculated for them,
 and a file in Brightspace's grade import format puts an attendance score in
 the LMS gradebook.
 
 ## What it stores
 
-Attendance marks are **student education records under FERPA**, so the
-tracker stores only what attendance needs: each student's name, roster ID,
-campus email and (optionally) LMS username; their enrollment status; one mark
-per class meeting; and an optional short note. It stores no Social Security
-numbers, absence reasons, accommodation details, photos or locations. Details
-are in [Security, privacy and FERPA](security.md).
+Attendance marks are **confidential student records** (in the United States,
+education records under FERPA; in Europe, personal data under the GDPR), so
+Hicsum stores only what attendance needs: each student's name, roster ID,
+institutional email and (optionally) LMS username; their enrollment status;
+one mark per class meeting; and an optional short note. It stores no national
+identification numbers, absence reasons, accommodation details, photos or
+locations. Details are in [Security and privacy](security.md).
 
 ## Where it runs
 
@@ -44,23 +45,23 @@ costs are hosting and staff time.
 
 ## Offices to involve
 
-At a University System of Georgia institution, see also
-[Notes for USG institutions](usg.md).
+Office names vary between institutions; use whichever office holds each
+responsibility at yours.
 
-
-- [ ] **Legal or contracts office**: the review your institution requires
-      before using new software, even free software (at Columbus State
-      University, a CARF filed with Legal Affairs).
+- [ ] **Legal, procurement or contracts office**: any review your institution
+      requires before using new software, even free, open-source software.
 - [ ] **Information security office**: data classification and a security
-      review. Hand them [security.md](security.md). Ask them too before
-      allowing the optional location check at check-in.
+      review. Give them [Security and privacy](security.md). Ask them too
+      before allowing the optional location check at check-in.
 - [ ] **Central IT**: the server, web address, HTTPS certificate, backups and
-      campus sign-on (registering Hicsum with your SAML or OpenID Connect
+      single sign-on (registering Hicsum with your SAML or OpenID Connect
       sign-in service; [what to send them](single-sign-on.md#step-2-send-the-request-to-your-identity-team)).
-- [ ] **Registrar**: FERPA practice, the retention period, whether these
+- [ ] **Registrar or student records office, and privacy or data protection
+      office**: how privacy law applies, the retention period, whether these
       records are official attendance records, and whether absence alert
       emails may go to advisors.
-- [ ] **Financial aid**: whether the administrators' term-wide
+- [ ] **Financial aid or student funding office**, where attendance affects
+      aid or funding: whether the administrators' term-wide
       last-date-attended report should be used for their reporting.
 - [ ] **Advising or student success office**, if you'll use absence alert
       emails: whether alerts should feed an existing early-alert process
@@ -69,5 +70,5 @@ At a University System of Georgia institution, see also
       server and a sender address.
 - [ ] **Accessibility office**: review the [draft report](accessibility.md)
       and the extra check-in time feature.
-- [ ] **Provost's office or faculty senate**: any attendance policy the tool
-      should reflect.
+- [ ] **Academic leadership or faculty governance**: any attendance policy
+      the tool should reflect.

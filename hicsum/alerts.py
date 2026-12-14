@@ -120,8 +120,7 @@ def advisor_message(section: Section, alert: DueAlert) -> EmailMessage:
         "You're receiving this because you are listed as this student's advisor and the instructor"
         f"{(' (' + names + ')') if names else ''} turned on absence alerts for the class.",
         "",
-        "This is a student education record protected by FERPA. Please share it only with people who "
-        "need it to support the student.",
+        "This is a confidential student record. Please share it only with people who need it to support the student.",
         "",
         f"Sent by {settings.SITE_NAME}.",
     ]
