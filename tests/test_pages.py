@@ -93,6 +93,16 @@ def test_setup_site_creates_admin(monkeypatch, db):
 
 
 @pytest.mark.django_db
+def test_setup_site_refuses_the_example_password(monkeypatch, db):
+    from django.contrib.auth import get_user_model
+
+    monkeypatch.setenv("DJANGO_SUPERUSER_USERNAME", "admin")
+    monkeypatch.setenv("DJANGO_SUPERUSER_PASSWORD", "change-me")
+    call_command("setup_site")
+    assert not get_user_model().objects.filter(username="admin").exists()
+
+
+@pytest.mark.django_db
 def test_run_nightly_once(db, settings, tmp_path):
     settings.ROSTER_CSV_DIR = str(tmp_path)
     (tmp_path / "terms.csv").write_text("term_code,term_name,start_date,end_date\nT9,Term,2027-01-01,2027-05-01\n")
