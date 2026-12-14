@@ -1,5 +1,23 @@
 # Security, privacy and FERPA
 
+Attendance is part of each student's education record under FERPA. This page
+says what Hicsum stores, who can see it, how it is protected, and what the
+institution running it is responsible for. It ends with a
+[HECVAT-style summary](#hecvat-style-summary) for security reviews.
+
+**Contents:** [What is stored](#what-is-stored) ·
+[What is never stored](#what-is-never-stored) ·
+[Who can do what](#who-can-do-what) · [The audit trail](#the-audit-trail) ·
+[Check-in codes](#check-in-codes) ·
+[Check-in safeguards](#check-in-safeguards-optional) ·
+[Absence alert emails](#absence-alert-emails-optional) ·
+[Retention](#retention) · [Downloads](#downloads) ·
+[Last date attended](#last-date-attended) · [Open records](#open-records) ·
+[Sign-in and sessions](#sign-in-and-sessions) ·
+[Web security](#web-security) · [Secrets](#secrets) · [Backups](#backups) ·
+[Logs](#logs) · [What the institution is responsible for](#what-the-institution-is-responsible-for) ·
+[HECVAT-style summary](#hecvat-style-summary)
+
 ## What is stored
 
 | Data | Where it comes from | Who can see it |
@@ -121,15 +139,128 @@ At a public institution, records in this system may be subject to open
 records law, with FERPA's protections for education records. Your legal
 office decides open records questions.
 
+## Sign-in and sessions
+
+- **Campus sign-in** (SAML 2.0 or OpenID Connect) is the normal way in, so
+  passwords, password rules and multi-factor authentication stay with your
+  identity provider. Hicsum never sees campus passwords. See
+  [Single sign-on](single-sign-on.md).
+- Only email domains you list may sign in (`SSO_ALLOWED_EMAIL_DOMAINS`), and
+  Hicsum refuses to start with campus sign-in on and that list empty.
+- A first campus sign-in never takes over an administrator or superuser
+  account that happens to share its email address; an administrator connects
+  those by hand.
+- With `LOCAL_LOGIN=admins-only`, only superuser (break-glass) accounts can use
+  a password, on both the sign-in page and the Admin sign-in page.
+- After `LOGIN_MAX_FAILURES` wrong passwords (10) for one username, password
+  sign-in pauses for `LOGIN_LOCKOUT_MINUTES` (15), on both pages. Counts are
+  kept in the database, so every copy of the app shares them.
+- Sessions end after `DJANGO_SESSION_HOURS` (24) without activity. Cookies are
+  Secure (HTTPS only) and HTTP-only.
+- Hicsum has no built-in second factor for the break-glass password account.
+  Keep that password long, unique and in an approved password manager.
+
 ## Web security
 
 HTTPS only in production; a strict Content Security Policy (scripts only from
 this site's own files); secure, HTTP-only cookies; CSRF protection; password
-sign-in throttling; campus sign-in with SAML 2.0 or OpenID Connect so
+sign-in throttling on the sign-in and Admin pages; campus sign-in with SAML 2.0 or OpenID Connect so
 multi-factor authentication comes from your identity provider; a container
 that runs as a non-root user with no added privileges; locked dependency
 versions with checksums, checked weekly for known vulnerabilities, and a
 software bill of materials (SBOM) built in CI.
+
+## Secrets
+
+The settings file (`.env`) holds the secret key (which also signs check-in
+codes), the database password, and any SSO client secret or mail password. The
+installers make it readable only by administrators and the app. On cloud
+platforms the guides put these in the platform's secret store (Azure Key
+Vault, AWS Secrets Manager, Google Secret Manager). Every SSO setting that
+holds a secret, certificate or key also has a `_FILE` form, for mounted
+secrets. Changing `DJANGO_SECRET_KEY` signs everyone out; do it if it may have
+leaked.
+
+## Backups
+
+Backups hold every student's attendance, so protect them like the database:
+
+- `hicsum.sh backup` (Docker) and the Linux service's nightly backup write to
+  a folder only administrators can read, and with `BACKUP_PASSPHRASE_FILE`
+  set they encrypt each backup with AES-256 (OpenSSL, PBKDF2 key derivation).
+  On a new install, `hicsum.sh configure` (and the Linux service installer)
+  create a random passphrase file and set it for you. Keep a copy of the
+  passphrase off the server; without it a backup cannot be restored. A backup
+  made without encryption prints a warning.
+- Windows and cloud installs use the database's own backups: keep them on
+  encrypted, access-controlled storage. Cloud databases encrypt backups by
+  default.
+- Keep a copy away from the server, and test a restore before go-live and
+  after major updates.
+- Backups keep records the retention purge has since deleted from the live
+  database. Set how long backups are kept (`BACKUP_KEEP`, 14 by default, or
+  your backup tool's setting) to fit your records retention schedule.
+
+## Logs
+
+The app writes its log, including the audit trail, to standard output
+(Docker, systemd and cloud logs) or to `LOG_FILE`. `LOG_FORMAT=json` suits a
+log system such as Splunk or Elastic. The log has usernames, section names
+and actions, not marks or notes. Refused campus sign-ins are logged as
+`Campus sign-in refused` with the reason. The web server or load balancer in
+front keeps its own access log with visitors' IP addresses. Your security
+office decides how long logs are kept and whether they go to the campus log
+system.
+
+## What the institution is responsible for
+
+Hicsum is software each institution runs itself. It can't do these; the
+institution running it must:
+
+- HTTPS certificates, firewall rules, and operating-system patching.
+- Keeping the database off the internet, with a strong password.
+- Encrypting and testing backups, and keeping them (and the backup
+  passphrase) off the server.
+- Keeping logs, and deciding for how long.
+- Reviewing and installing updates.
+- Deciding who is an administrator, and removing access when people leave
+  (campus sign-in with `SSO_ADMIN_GROUPS` does this automatically).
+- Requiring multi-factor authentication in the campus identity provider.
+- Setting `RETENTION_DAYS_AFTER_TERM` from the records retention schedule.
+- The institution's own reviews: security and data classification, privacy
+  and FERPA practice (registrar), accessibility, and contract or software
+  review. See [Offices to involve](adopting.md#offices-to-involve).
+
+## HECVAT-style summary
+
+The Higher Education Community Vendor Assessment Toolkit (HECVAT) is written
+for vendors that host a service. Hicsum is open-source software each
+institution runs itself, so many questions are about the institution's own
+hosting. This table says, for the areas security reviews ask about most,
+where the answer is. "Institution's responsibility" means the institution
+running Hicsum answers it for its own installation. It is not a completed
+HECVAT.
+
+| Area | Status | Where to find it |
+|---|---|---|
+| Data stored and classification | Answered | [What is stored](#what-is-stored) and [What is never stored](#what-is-never-stored). Attendance is a FERPA education record |
+| Student data (FERPA) | Answered (software); institution's responsibility (practice) | This page; your registrar decides FERPA practice, such as advisor emails and student self-view |
+| Authentication and multi-factor | Answered | [Sign-in and sessions](#sign-in-and-sessions): campus SSO, so MFA comes from your identity provider; no built-in second factor for the break-glass account |
+| Authorization | Answered | [Who can do what](#who-can-do-what). Checked on every page; automated tests cover each role |
+| Encryption in transit | Answered | HTTPS only, HSTS available, Secure cookies ([Web security](#web-security)) |
+| Encryption at rest | Institution's responsibility | Data is in your database; use your database's or disk's encryption. Backups are encrypted with AES-256 ([Backups](#backups)) |
+| Logging and audit | Answered | [The audit trail](#the-audit-trail) (read-only in Admin) and [Logs](#logs) |
+| Data retention and disposal | Answered (tool); institution's responsibility (period) | [Retention](#retention): `RETENTION_DAYS_AFTER_TERM` and the nightly purge, recorded in the audit trail |
+| Software bill of materials (SBOM) | Answered | CI builds a CycloneDX SBOM of every locked package on each run (artifact `sbom`) |
+| Vulnerability management | Answered (software) | Locked dependencies with checksums; `pip-audit` on every change and weekly; Dependabot updates. Report problems through [SECURITY.md](../SECURITY.md) |
+| Penetration test | Not available | No independent penetration test of Hicsum has been done. Test your own installation, or ask your information security office |
+| Accessibility | Draft | [Accessibility conformance report (draft)](accessibility.md) |
+| Change management | Answered (software); institution's responsibility (installation) | Every change goes through a pull request with CI checks ([CONTRIBUTING.md](../CONTRIBUTING.md)) and is listed in [CHANGELOG.md](../CHANGELOG.md) |
+| Release signing | Not yet available | Releases are git tags; they are not signed. The lock file pins every dependency with checksums |
+| Business continuity and disaster recovery | Institution's responsibility | Nightly backups by default (about one day of possible loss); restore steps in each install guide. Recovery time depends on your hosting |
+| Incident response | Answered (software); institution's responsibility (installation) | Software vulnerabilities: [SECURITY.md](../SECURITY.md). Incidents on your installation: your incident response plan, using the audit trail |
+| Hosting location, vendor access, subcontractors | Not applicable (self-hosted) | No vendor hosts or can reach your data; you choose where it runs |
+| Insurance, financial stability, contracts | Not applicable (self-hosted) | Open source under the MIT License, with no vendor contract. Your institution may still require its own software review before use |
 
 ## Reporting a vulnerability
 
