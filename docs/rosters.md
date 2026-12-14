@@ -2,7 +2,7 @@
 
 ## Instructors: upload a file
 
-*Roster, Upload or update the roster.* Accepted: a CougarVIEW (Brightspace)
+*Roster, Upload or update the roster.* Accepted: a Brightspace (D2L)
 grades export with Org Defined ID, Username, First Name, Last Name and Email,
 or any CSV with a student ID column. Column names are matched loosely
 (`OrgDefinedId`, `Student ID`, `Campus ID`, `Banner ID`...). Rows whose Role

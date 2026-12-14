@@ -36,8 +36,8 @@ def _request():
     return request
 
 
-def run(claims):
-    sociallogin = _login(claims)
+def run(claims, uid="abc-123"):
+    sociallogin = _login(claims, uid)
     SocialAccountAdapter().pre_social_login(_request(), sociallogin)
     return sociallogin
 
@@ -126,3 +126,23 @@ def test_admin_groups_make_staff(db):
 def test_missing_email_refused(db):
     with sso(), pytest.raises(ImmediateHttpResponse):
         run({"given_name": "Nobody"})
+
+
+@pytest.mark.django_db
+@sso()
+def test_unverified_email_is_refused():
+    with pytest.raises(ImmediateHttpResponse) as exc:
+        run({"email": "pat@example.edu", "email_verified": False})
+    assert "verified" in exc.value.response.content.decode()
+    with pytest.raises(ImmediateHttpResponse):
+        run({"email": "pat@example.edu", "email_verified": "false"})
+    assert run({"email": "pat@example.edu", "email_verified": True}).user.pk
+    assert run({"email": "lee@example.edu"}, uid="def-456").user.pk  # not sent: allowed by default
+
+
+@pytest.mark.django_db
+@sso(SSO_OIDC_REQUIRE_EMAIL_VERIFIED=True)
+def test_email_verified_can_be_required():
+    with pytest.raises(ImmediateHttpResponse):
+        run({"email": "new@example.edu"})
+    assert run({"email": "new@example.edu", "email_verified": "true"}).user.pk

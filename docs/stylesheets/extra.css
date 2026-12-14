@@ -1,0 +1,14 @@
+/* Hicsum colors, the same as the app's (hicsum/static/hicsum/site.css).
+   Teal #0b5e55 has 7.5:1 contrast with white (WCAG 2.1 AA needs 4.5:1). */
+:root {
+  --md-primary-fg-color: #0b5e55;
+  --md-primary-fg-color--light: #0f7a6e;
+  --md-primary-fg-color--dark: #083f39;
+  --md-accent-fg-color: #a8461a;
+  --md-accent-fg-color--transparent: rgba(168, 70, 26, 0.1);
+  --md-typeset-a-color: #0b5e55;
+}
+[data-md-color-scheme="slate"] {
+  --md-typeset-a-color: #5fd3c4;
+  --md-accent-fg-color: #f2a65a;
+}

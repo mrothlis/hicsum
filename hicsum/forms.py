@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from django import forms
 from django.conf import settings
+from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth.forms import AuthenticationForm
 from django.utils import timezone
 
@@ -17,11 +18,13 @@ def _throttle_key(username: str) -> str:
     return hashlib.sha256((username or "").strip().lower().encode()).hexdigest()
 
 
-class ThrottledLoginForm(AuthenticationForm):
+class ThrottleMixin:
     """Username and password sign-in that pauses after repeated failures.
 
     Counts are kept in the database, so every server and restart shares them.
-    Campus single sign-on does its own throttling.
+    Campus single sign-on does its own throttling. With campus sign-in on and
+    LOCAL_LOGIN=admins-only, passwords work only for superusers (the
+    break-glass account if campus sign-in is down).
     """
 
     def clean(self):
@@ -48,6 +51,25 @@ class ThrottledLoginForm(AuthenticationForm):
         if limit:
             LoginThrottle.objects.filter(key=_throttle_key(username)).delete()
         return cleaned
+
+    def confirm_login_allowed(self, user):
+        if settings.SSO_ENABLED and settings.LOCAL_LOGIN == "admins-only" and not user.is_superuser:
+            # Same answer as a wrong password, so the page doesn't reveal
+            # whether a password was right. The page itself says to use campus sign-in.
+            raise forms.ValidationError(
+                self.error_messages["invalid_login"],
+                code="invalid_login",
+                params={"username": self.username_field.verbose_name},
+            )
+        super().confirm_login_allowed(user)
+
+
+class ThrottledLoginForm(ThrottleMixin, AuthenticationForm):
+    """The sign-in page's form."""
+
+
+class ThrottledAdminLoginForm(ThrottleMixin, AdminAuthenticationForm):
+    """The Admin site's sign-in form: the same limits, and staff only."""
 
 
 class SectionSettingsForm(forms.ModelForm):
@@ -150,7 +172,7 @@ class SectionSettingsForm(forms.ModelForm):
 class RosterUploadForm(forms.Form):
     file = forms.FileField(
         label="Roster file (CSV)",
-        help_text="A CougarVIEW class list export, or any CSV with a student ID column and names.",
+        help_text="An LMS class list export, or any CSV with a student ID column and names.",
     )
     complete = forms.BooleanField(
         required=False,
@@ -158,6 +180,12 @@ class RosterUploadForm(forms.Form):
         label="This file is the whole class",
         help_text="Students missing from the file are marked Dropped. Their past attendance is kept.",
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields[
+            "file"
+        ].help_text = f"A {settings.LMS_NAME} class list export, or any CSV with a student ID column and names."
 
     def clean_file(self):
         f = self.cleaned_data["file"]

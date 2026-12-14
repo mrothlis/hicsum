@@ -12,6 +12,10 @@ class Command(BaseCommand):
         password = os.environ.get("DJANGO_SUPERUSER_PASSWORD", "")
         if not username or not password:
             return
+        if password.startswith("change-me"):
+            # The example value from .env.example: never make an administrator with it.
+            self.stderr.write("DJANGO_SUPERUSER_PASSWORD is still the example value; no administrator was created.")
+            return
         User = get_user_model()
         if User.objects.filter(username=username).exists():
             return

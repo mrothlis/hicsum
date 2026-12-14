@@ -35,8 +35,8 @@
     <a class="button" href="{% url 'hicsum:export_full' section.pk %}">Download full report (CSV)</a>
   </section>
   <section>
-    <h3>For the CougarVIEW gradebook</h3>
-    <p class="muted">Create a numeric grade item named <strong>{{ section.grade_item_name }}</strong> in CougarVIEW first (change the name in Settings). Then use <em>Grades, Import</em> with this file.</p>
+    <h3>For the {{ LMS_NAME }} gradebook</h3>
+    <p class="muted">Create a numeric grade item named <strong>{{ section.grade_item_name }}</strong> in {{ LMS_NAME }} first (change the name in Settings). Then use <em>Grades, Import</em> with this file.</p>
     <form method="post" action="{% url 'hicsum:export_grades' section.pk %}" class="stack">
       {% csrf_token %}
       {% with form=export_form %}{% include "hicsum/_form_fields.html" %}{% endwith %}

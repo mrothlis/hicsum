@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hicsum: faculty quick start</title>
+<style>
+  @page { size: Letter; margin: 0.55in 0.6in; }
+  body { font-family: "Inter", "Segoe UI", Arial, sans-serif; color: #18211f; font-size: 10.5pt; line-height: 1.38; margin: 0; }
+  header { border-bottom: 3px solid #a8461a; padding-bottom: 6pt; margin-bottom: 10pt; }
+  h1 { color: #0b5e55; font-size: 20pt; margin: 0; }
+  header p { margin: 2pt 0 0; color: #4f5b58; }
+  h2 { color: #083f39; font-size: 12.5pt; margin: 10pt 0 3pt; }
+  ol, ul { margin: 0 0 0 1.1em; padding: 0; }
+  li { margin: 0 0 3pt; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22pt; }
+  .shots { display: flex; gap: 12pt; align-items: flex-start; margin: 6pt 0; }
+  .shots figure { margin: 0; }
+  .shots img { border: 1px solid #cbd5d2; border-radius: 6px; display: block; }
+  figcaption { font-size: 8.5pt; color: #4f5b58; margin-top: 2pt; }
+  .note { background: #eef4f2; border-left: 4px solid #0b5e55; padding: 6pt 9pt; margin-top: 10pt; font-size: 9.5pt; }
+  strong { color: #083f39; }
+  footer { margin-top: 10pt; font-size: 8.5pt; color: #4f5b58; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hicsum: faculty quick start</h1>
+  <p>Take attendance in seconds, or let students check themselves in. Using Hicsum is your choice.</p>
+</header>
+<main>
+<div class="cols">
+<section>
+  <h2>1. Get your class ready</h2>
+  <ol>
+    <li><strong>Sign in</strong> with your campus account. <em>My sections</em> lists your classes.</li>
+    <li><strong>Check the roster.</strong> If it's empty or out of date, upload a grades export from your LMS (with the student ID) and review the changes before saving.</li>
+    <li><strong>Add your meetings.</strong> <em>Add scheduled meetings</em> adds every class day of the term at once.</li>
+  </ol>
+  <h2>2. Take attendance yourself</h2>
+  <ol>
+    <li>Press <em>Take today's attendance</em>, on a computer or your phone.</li>
+    <li>Everyone starts as Present. Tap anyone who is <strong>Absent</strong>, <strong>Late</strong> or <strong>Excused</strong>.</li>
+    <li>Press <em>Save attendance</em>. After that, every change saves as you make it.</li>
+  </ol>
+  <h2>3. Or let students check in</h2>
+  <ol>
+    <li>In <em>Settings</em>, turn on <em>Student check-in</em> (and a Late cutoff, if you like).</li>
+    <li>In class, open today's meeting and press <em>Start student check-in</em>. Put the code on the projector.</li>
+    <li>Students scan the QR code or type the code on their phones. The code changes every 30 seconds.</li>
+    <li>Press <em>Close check-in</em>, mark anyone without a phone by hand, and save.</li>
+  </ol>
+  <p>Start check-in <strong>before</strong> you save the grid, so students who don't check in show as Absent.</p>
+</section>
+<section>
+  <div class="shots">
+    <figure><img src="../screenshots/projector.png" width="190" alt="The projector page: a large check-in code, a QR code and a countdown."><figcaption>The projector page</figcaption></figure>
+    <figure><img src="grid-phone.png" width="105" alt="The attendance grid on a phone, with large Present, Absent, Late and Excused buttons."><figcaption>On your phone</figcaption></figure>
+  </div>
+  <h2>Optional safeguards</h2>
+  <ul>
+    <li><em>Confirm each check-in</em>: check-ins wait until you confirm them.</li>
+    <li><em>One check-in per phone</em>: one phone can't check in two students.</li>
+    <li><em>Check location</em>, if your campus allows it.</li>
+  </ul>
+  <h2>Reports and the gradebook</h2>
+  <ul>
+    <li><em>Report and export</em> shows totals and every mark.</li>
+    <li>For a score in your LMS, create a numeric grade item with your section's <em>Grade item name</em>, download the gradebook file, and import it.</li>
+  </ul>
+  <h2>Good to know</h2>
+  <ul>
+    <li><em>Extra check-in time</em> on the roster gives a student more minutes. Don't write why.</li>
+    <li>Keep notes short and factual: never health or accommodation details.</li>
+    <li>Students see their own record unless you turn that off in <em>Settings</em>.</li>
+  </ul>
+</section>
+</div>
+<p class="note"><strong>Student records.</strong> Attendance is part of each student's education record under FERPA. Keep downloads only where your institution allows student records, and delete them when you're done.</p>
+</main>
+<footer>Screenshots show Example State University, a fictional campus. More help: the instructor quick start and feature guide in Hicsum's documentation, or your campus help desk.</footer>
+</body>
+</html>

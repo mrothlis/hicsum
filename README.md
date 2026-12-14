@@ -35,7 +35,7 @@ Free, open-source class attendance tracking for colleges and universities, run o
 - **Optional absence alert emails ("early alert").** After a number of absences the
   instructor sets, an email goes to the student, and optionally to their advisor. Off by
   default, sent overnight, once per student.
-- **Rosters without retyping.** Upload a CougarVIEW (Brightspace) grades export or any CSV with
+- **Rosters without retyping.** Upload a Brightspace (D2L) grades export or any CSV with
   a student ID, see every change before saving, and keep dropped students' past attendance.
   Or have the registrar's files read every night.
 - **Reports and exports.** Per-student totals, percentage and last date attended; a full CSV;
@@ -52,10 +52,11 @@ Free, open-source class attendance tracking for colleges and universities, run o
 | You are… | Start with |
 |---|---|
 | **Deciding whether to adopt it** (provost, registrar, CIO) | [For decision makers](docs/adopting.md) |
-| **Campus IT, installing it** | [Install: choose your setup](docs/install/README.md) |
-| **An instructor** | [Instructor quick start](docs/instructor-guide.md) |
+| **Just looking** | [Feature guide with screenshots](docs/feature-guide.md) |
+| **Campus IT, installing it** | [Install: choose your setup](docs/INSTALL.md), then [Set up for your campus](docs/install/set-up.md) |
+| **An instructor** | [Instructor quick start](docs/instructor-guide.md) (or the [one-page PDF](docs/faculty-quick-start.pdf)) |
 | **A student** | [Checking in](docs/student-guide.md) |
-| **Security or privacy office** | [Security, privacy and FERPA](docs/security.md) |
+| **Security or privacy office** | [Security, privacy and FERPA](docs/security.md), with a [HECVAT-style summary](docs/security.md#hecvat-style-summary) |
 | **Accessibility office** | [Accessibility (draft report)](docs/accessibility.md) |
 
 ## Works with your systems
@@ -63,10 +64,10 @@ Free, open-source class attendance tracking for colleges and universities, run o
 | Area | Works with | Tested |
 |---|---|---|
 | Rosters | CSV upload by instructors (a Brightspace grades export or any CSV with a student ID); nightly CSV files from the registrar. A read-only SIS database feed is planned. | Automated tests with fictional files |
-| LMS | A CSV file for Brightspace's *Grades, Import*. LTI 1.3 (launch, roster sync, grade sync) is planned as an optional add-on. | Automated tests of the file format; **not yet imported into a live Brightspace** |
-| Sign-in | Usernames and passwords; campus SSO with SAML 2.0 or OpenID Connect (Shibboleth, ADFS, Entra ID, Okta, Google), adapted from [Syllabrary](https://github.com/mrothlis/syllabrary) | Automated tests; not yet with a live identity provider |
-| Hosting | Linux with Docker (guide written); Linux service, Windows Server with IIS, Azure, AWS and Google Cloud are planned guides | Container build and start in CI |
-| Database | PostgreSQL (recommended); SQL Server, Azure SQL, MySQL or MariaDB drivers included; SQLite for trials | PostgreSQL and SQLite on every change |
+| LMS | A CSV file for Brightspace's *Grades, Import* ([LMS and LTI](docs/lms-lti.md)). LTI 1.3 (launch, roster sync, grade sync) is planned as an optional add-on. | Automated tests of the file format; **not yet imported into a live Brightspace** |
+| Sign-in | Usernames and passwords; campus SSO with SAML 2.0 or OpenID Connect (Shibboleth, ADFS, Entra ID, Okta, Google): [Single sign-on](docs/single-sign-on.md) | Automated tests; not yet with a live identity provider |
+| Hosting | [Linux with Docker](docs/install/linux-docker.md) (recommended), [Linux without Docker](docs/install/linux-service.md), [Windows Server with IIS](docs/install/windows-iis.md), [Azure](docs/install/azure.md), [AWS](docs/install/aws.md), [Google Cloud](docs/install/google-cloud.md), or any container platform ([choose your setup](docs/INSTALL.md)) | The Linux guides (with and without Docker) run automatically on fresh machines on every change, and the Windows Server guide when its files change and weekly; the cloud container settings are simulated; not yet deployed to real cloud accounts |
+| Database | PostgreSQL (recommended); SQL Server, Azure SQL, MySQL or MariaDB ([Databases](docs/install/databases.md)); SQLite for trials | Full test suite on PostgreSQL, SQL Server 2022, MySQL 8.4 and SQLite on every change; MariaDB not separately |
 
 ## Try it on your own computer (fictional data)
 
@@ -87,16 +88,28 @@ window for the student to try check-in.
 
 ## What has been tested
 
-- 86 automated tests (permissions, rosters, the grid, check-in and its safeguards, absence
-  alert emails, reports, exports, retention, single sign-on, security headers) on SQLite and
-  PostgreSQL, with 90% code coverage.
+- 93 automated tests (permissions, rosters, the grid, check-in and its safeguards, absence
+  alert emails, reports, exports, retention, single sign-on, sign-in limits, security
+  headers) on SQLite, PostgreSQL, SQL Server 2022 and MySQL 8.4.
+- The install guides, run automatically on fresh machines on every change: Linux with Docker
+  (`hicsum.sh`, including HTTPS, backup and restore), Linux without Docker (including the
+  nightly job, backup, restore and removal), and Windows Server 2022 and 2025 with IIS
+  (install, sign-in, nightly task, update and removal). The container is also started the way
+  Cloud Run, Azure Container Apps, ECS and OpenShift start it.
 - Every main page in a real browser (Chromium) with axe-core's WCAG 2.1 A and AA rules and the
   Content Security Policy, with every optional feature turned on, plus the full flow: take
   attendance on a computer and a phone-sized screen, start check-in, check in as a student on a
   phone, and confirm the check-in. All pass. Manual checks with a screen reader are still to do.
 - **Not yet tested:** a real class, a live campus sign-in service, a real mail server, the
   location check on real phones in a real building, importing the gradebook file into a live
-  Brightspace, and the install guides on a fresh server.
+  Brightspace, deploying to real Azure, AWS or Google Cloud accounts, and Let's Encrypt
+  certificates on a real address.
+
+## Documentation
+
+All guides are listed in [docs/README.md](docs/README.md), by role. They are written for
+people with little systems experience, with a [glossary](docs/glossary.md), and can be built
+as a website with `mkdocs build` ([CONTRIBUTING](CONTRIBUTING.md#documentation)).
 
 ## Provisional choices
 
@@ -106,5 +119,6 @@ listed in [docs/decisions.md](docs/decisions.md).
 ## License and support
 
 MIT License ([LICENSE](LICENSE)). Community support only: no vendor support or SLA. See
-[SUPPORT.md](SUPPORT.md), [CONTRIBUTING.md](CONTRIBUTING.md) and, for security problems,
-[SECURITY.md](SECURITY.md).
+[SUPPORT.md](SUPPORT.md), [CONTRIBUTING.md](CONTRIBUTING.md), [GOVERNANCE.md](GOVERNANCE.md)
+and, for security problems, [SECURITY.md](SECURITY.md). To cite Hicsum, see
+[CITATION.cff](CITATION.cff).

@@ -32,6 +32,28 @@ def test_login_works(client, users):
     assert r.status_code == 302
 
 
+@pytest.mark.django_db
+def test_admins_only_turns_off_passwords_except_superusers(client, users, django_user_model):
+    django_user_model.objects.create_superuser("root", "root@example.edu", "pw-123456!")
+    with override_settings(SSO_ENABLED=True, LOCAL_LOGIN="admins-only"):
+        for name in ("inst", "admin"):
+            r = client.post("/accounts/login/", {"username": name, "password": "pw-123456!"})
+            assert r.status_code == 200 and "_auth_user_id" not in client.session
+        r = client.post("/admin/login/", {"username": "admin", "password": "pw-123456!"})
+        assert r.status_code == 200
+        r = client.post("/admin/login/", {"username": "root", "password": "pw-123456!"})
+        assert r.status_code == 302
+
+
+@pytest.mark.django_db
+def test_admin_sign_in_is_throttled(client, users):
+    with override_settings(LOGIN_MAX_FAILURES=3):
+        for _ in range(3):
+            client.post("/admin/login/", {"username": "admin", "password": "wrong"})
+        r = client.post("/admin/login/", {"username": "admin", "password": "pw-123456!"})
+    assert b"Too many failed" in r.content
+
+
 def test_example_secret_refused(monkeypatch):
     import importlib
 

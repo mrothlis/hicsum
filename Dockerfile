@@ -35,4 +35,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
     CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/healthz' % os.environ.get('PORT', '8000'), timeout=4)" || exit 1
 ENTRYPOINT ["./docker-entrypoint.sh"]
 # PORT is set by some cloud platforms (Google Cloud Run, Azure); 8000 otherwise.
-CMD ["sh", "-c", "exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers ${WEB_CONCURRENCY:-3} --access-logfile -"]
+# --no-control-socket: gunicorn's control socket needs a writable home folder,
+# which read-only and random-user containers (OpenShift) don't have.
+CMD ["sh", "-c", "exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers ${WEB_CONCURRENCY:-3} --no-control-socket --access-logfile -"]

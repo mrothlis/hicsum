@@ -89,6 +89,17 @@ def identity_from(sociallogin) -> Identity:
     )
 
 
+def email_verified(sociallogin) -> bool | None:
+    """The OpenID Connect email_verified claim: True, False, or None when not sent."""
+    values = _raw_attributes(sociallogin).get("email_verified") or []
+    if not values:
+        return None
+    value = values[0]
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() in {"true", "1", "yes"}
+
+
 def refuse(request, title: str, message: str, ask_it: str = "") -> ImmediateHttpResponse:
     log.warning("Campus sign-in refused: %s", title)
     response = render(
@@ -195,6 +206,17 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
                     "Hicsum needs your email address to find your classes.",
                     "Ask campus IT to release the email (mail) attribute to this site.",
                 )
+            if settings.SSO_PROTOCOL == "oidc":
+                verified = email_verified(sociallogin)
+                if verified is False or (verified is None and settings.SSO_OIDC_REQUIRE_EMAIL_VERIFIED):
+                    raise refuse(
+                        request,
+                        "Your email address isn't verified",
+                        "The campus sign-in service says it has not checked that this email address belongs "
+                        "to you, so Hicsum can't use it to find your classes.",
+                        "Ask campus IT to verify the email address on your account, or to send the "
+                        "email_verified claim to this site.",
+                    )
             if not domain_allowed(identity.email):
                 raise refuse(
                     request,

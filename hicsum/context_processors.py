@@ -8,6 +8,7 @@ def site_settings(request):
     return {
         "SITE_NAME": settings.SITE_NAME,
         "INSTITUTION_NAME": settings.INSTITUTION_NAME,
+        "LMS_NAME": settings.LMS_NAME,
         "SSO_ENABLED": settings.SSO_ENABLED,
         "SSO_PROTOCOL": settings.SSO_PROTOCOL,
         "SSO_BUTTON_LABEL": settings.SSO_BUTTON_LABEL,

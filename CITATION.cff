@@ -1,0 +1,19 @@
+# How to cite Hicsum. GitHub shows a "Cite this repository" button from this file.
+cff-version: 1.2.0
+message: "If you use or write about Hicsum, please cite it as below."
+type: software
+title: Hicsum
+abstract: >-
+  Open-source class attendance for colleges and universities: one-tap
+  attendance on a computer or phone, student self check-in with rotating
+  codes, optional safeguards, reports and LMS gradebook files.
+authors:
+  - name: Hicsum contributors
+version: 0.1.0-alpha
+license: MIT
+repository-code: "https://github.com/mrothlis/hicsum"
+keywords:
+  - attendance
+  - higher education
+  - Django
+  - FERPA

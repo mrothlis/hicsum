@@ -23,7 +23,11 @@ jobs:
       - run: pip install "ruff==0.17.6"
       - run: ruff check --output-format github .
       - run: ruff format --check .
-      - run: bash -n docker-entrypoint.sh
+      - name: Shell scripts parse
+        run: |
+          for f in docker-entrypoint.sh hicsum.sh deploy/linux/hicsum-service.sh tests/container/smoke.sh; do
+            bash -n "$f" || exit 1
+          done
 
   test-py310:
     name: Tests (Python 3.10, SQLite)
@@ -74,6 +78,62 @@ jobs:
           DJANGO_HSTS_INCLUDE_SUBDOMAINS: "true"
           DJANGO_HSTS_PRELOAD: "true"
         run: python manage.py check --deploy --fail-level WARNING
+
+  other-databases:
+    name: Tests (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: SQL Server 2022
+            image: mcr.microsoft.com/mssql/server:2022-latest
+            port: 1433
+            env: '{"ACCEPT_EULA": "Y", "MSSQL_SA_PASSWORD": "Ci-Only-Passw0rd-123", "MSSQL_PID": "Developer"}'
+            url: mssql://sa:Ci-Only-Passw0rd-123@127.0.0.1:1433/hicsum?extra_params=TrustServerCertificate%3Dyes
+            apt: unixodbc
+            requirements: requirements-sqlserver.txt
+          - name: MySQL 8.4
+            image: mysql:8.4
+            port: 3306
+            env: '{"MYSQL_ROOT_PASSWORD": "Ci-Only-Passw0rd-123", "MYSQL_DATABASE": "hicsum"}'
+            url: mysql://root:Ci-Only-Passw0rd-123@127.0.0.1:3306/hicsum
+            apt: default-libmysqlclient-dev build-essential pkg-config
+            requirements: requirements-mysql.txt
+    services:
+      db:
+        image: ${{ matrix.image }}
+        env: ${{ fromJSON(matrix.env) }}
+        ports: ["${{ matrix.port }}:${{ matrix.port }}"]
+    env:
+      DATABASE_URL: ${{ matrix.url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ${{ matrix.apt }}
+      - run: pip install --require-hashes -r requirements-lock.txt
+      - run: pip install -r ${{ matrix.requirements }} "pytest>=8" "pytest-django>=4.9"
+      - name: Wait for the database
+        run: |
+          for i in $(seq 1 60); do
+            python -c "import socket; socket.create_connection(('127.0.0.1', ${{ matrix.port }}), 2)" 2>/dev/null && break
+            sleep 2
+          done
+          sleep 10
+      - name: Create the empty database (SQL Server)
+        if: matrix.port == 1433
+        run: |
+          for i in $(seq 1 30); do
+            docker exec ${{ job.services.db.id }} /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Ci-Only-Passw0rd-123' -C -b \
+              -Q "IF DB_ID('hicsum') IS NULL CREATE DATABASE hicsum" && break
+            sleep 3
+          done
+      - name: The whole test suite
+        run: python -m pytest -q
+      - name: Migrations apply to a fresh database the way an install does
+        run: DJANGO_DEBUG=true python manage.py migrate --noinput && DJANGO_DEBUG=true python manage.py check
 
   audit:
     name: Dependency vulnerabilities and SBOM
@@ -140,5 +200,117 @@ jobs:
           curl -fsS http://127.0.0.1:8000/healthz
           test "$(docker exec app id -u)" != "0"
           curl -fsSI -H "Host: localhost" http://127.0.0.1:8000/accounts/login/ | grep -i "content-security-policy"
+      - name: Run it the way Cloud Run, Azure Container Apps and AWS ECS do
+        run: tests/container/smoke.sh hicsum:ci
       - if: failure()
         run: docker logs app
+
+  docker-helper:
+    name: "Install test: Linux with Docker (hicsum.sh, as in docs/install/linux-docker.md)"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: "Part 5: configure for a test on this computer"
+        run: sudo ./hicsum.sh configure --yes --host localhost
+      - name: "Part 6: start"
+        run: sudo ./hicsum.sh start
+      - name: "Part 7: create the first administrator (no questions, from the environment)"
+        run: |
+          sudo docker compose exec -T -e DJANGO_SUPERUSER_USERNAME=admin -e DJANGO_SUPERUSER_PASSWORD=Ci-Admin-pass-0123 \
+            -e DJANGO_SUPERUSER_EMAIL=admin@example.edu app python manage.py createsuperuser --noinput
+      - name: "Part 6: check"
+        run: sudo ./hicsum.sh check
+      - name: Fictional data, then the jobs container's nightly run
+        run: |
+          sudo ./hicsum.sh demo < /dev/null
+          sudo docker compose exec -T jobs python manage.py run_nightly
+      - name: "Part 9: back up, change something, restore"
+        run: |
+          sudo ./hicsum.sh backup
+          sudo ls -l backups/
+          file="backups/$(sudo ls -1t backups/ | head -n 1)"
+          case "$file" in *.tar.gz.enc) ;; *) echo "Backup isn't encrypted: $file"; exit 1 ;; esac
+          before=$(sudo docker compose exec -T app python manage.py shell -c "from hicsum.models import Mark; print(Mark.objects.count())" | tail -n 1)
+          sudo docker compose exec -T app python manage.py shell -c "from hicsum.models import Mark; Mark.objects.all().delete()"
+          sudo ./hicsum.sh restore "$file" < /dev/null
+          after=$(sudo docker compose exec -T app python manage.py shell -c "from hicsum.models import Mark; print(Mark.objects.count())" | tail -n 1)
+          echo "Marks before: $before, after the restore: $after"
+          test "$before" -gt 0 && test "$before" = "$after"
+      - name: "Part 10: nightly backups scheduled"
+        run: sudo ./hicsum.sh schedule-jobs && cat /etc/cron.d/hicsum
+      - name: "HTTPS with Caddy (test certificate) for a real web address"
+        run: |
+          echo "Anything already on ports 80 and 443?"; sudo ss -ltnp | grep -E ':(80|443) ' || echo "nothing"
+          sudo ./hicsum.sh configure --yes --host attendance.example.test --https test-certificate
+          sudo ./hicsum.sh restart
+          for i in $(seq 1 30); do
+            code=$(curl -sk -o /dev/null -w '%{http_code}' --resolve attendance.example.test:443:127.0.0.1 https://attendance.example.test/accounts/login/ || true)
+            [ "$code" = 200 ] && break; sleep 2
+          done
+          echo "https://attendance.example.test/accounts/login/ answered $code"
+          test "$code" = 200
+          test "$(curl -s -o /dev/null -w '%{redirect_url}' --resolve attendance.example.test:80:127.0.0.1 http://attendance.example.test/accounts/login/)" = "https://attendance.example.test/accounts/login/"
+          sudo ./hicsum.sh check
+      - name: Logs
+        if: failure()
+        run: sudo docker compose logs --tail 80 || true
+
+  linux-service:
+    name: "Install test: Linux without Docker (as in docs/install/linux-service.md)"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: "Step 2: put the files in /opt/hicsum"
+        run: sudo cp -r "$GITHUB_WORKSPACE" /opt/hicsum
+      - name: "Step 3: run the installer (local PostgreSQL, HTTPS later)"
+        run: |
+          # The same four answers a person types.
+          printf 'attendance.example.test\nlocal\nlater\nAmerica/New_York\n' | sudo /opt/hicsum/deploy/linux/hicsum-service.sh install
+      - name: "Step 3: the site answers through nginx, as the hicsum user"
+        run: |
+          set -e
+          sudo /opt/hicsum/deploy/linux/hicsum-service.sh status
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: attendance.example.test' http://127.0.0.1/healthz)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: attendance.example.test' -H 'X-Forwarded-Proto: https' http://127.0.0.1/accounts/login/)" = 200
+          curl -sI -H 'Host: attendance.example.test' http://127.0.0.1/accounts/login/ | grep -i content-security-policy
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: other.example.com' http://127.0.0.1/accounts/login/)" = 400
+          test "$(ps -o user= -p "$(systemctl show -p MainPID --value hicsum)")" = hicsum
+          sudo stat -c '%U:%G %a' /opt/hicsum/.env
+          test "$(sudo stat -c '%a' /opt/hicsum/.env)" = 640
+      - name: "Step 5: create an administrator and load fictional data"
+        run: |
+          cd /opt/hicsum && sudo -u hicsum env DJANGO_SUPERUSER_USERNAME=admin DJANGO_SUPERUSER_PASSWORD=Ci-Admin-pass-0123 \
+            DJANGO_SUPERUSER_EMAIL=admin@example.edu venv/bin/python manage.py createsuperuser --noinput
+          sudo hicsum-manage load_demo --yes --password Ci-Demo-pass-0123
+      - name: "Steps 6 and 7: the nightly jobs and backups are scheduled, and the nightly job runs"
+        run: |
+          systemctl list-timers 'hicsum-*' --no-pager
+          systemctl is-enabled hicsum-nightly.timer hicsum-backup.timer
+          sudo systemctl start hicsum-nightly.service
+          systemctl status hicsum-nightly.service --no-pager | head -n 8 || true
+          test "$(systemctl show -p Result --value hicsum-nightly.service)" = success
+      - name: "Step 7: back up, change something, restore"
+        run: |
+          set -e
+          sudo /opt/hicsum/deploy/linux/hicsum-service.sh backup
+          file=$(sudo ls -1t /opt/hicsum/backups/ | head -n 1)
+          case "$file" in *.enc) ;; *) echo "Backup isn't encrypted: $file"; exit 1 ;; esac
+          count() { sudo hicsum-manage shell -c "from hicsum.models import Mark; print(Mark.objects.count())" | tail -n 1; }
+          before=$(count)
+          sudo hicsum-manage shell -c "from hicsum.models import Mark; Mark.objects.all().delete()"
+          echo yes | sudo /opt/hicsum/deploy/linux/hicsum-service.sh restore "/opt/hicsum/backups/$file"
+          after=$(count)
+          echo "Marks before: $before, after the restore: $after"
+          test "$before" -gt 0 && test "$before" = "$after"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: attendance.example.test' http://127.0.0.1/healthz)" = 200
+      - name: "Step 10: remove it"
+        run: |
+          echo DELETE | sudo /opt/hicsum/deploy/linux/hicsum-service.sh uninstall
+          ! systemctl is-active hicsum
+      - name: Logs
+        if: failure()
+        run: |
+          sudo journalctl -u hicsum -u hicsum-nightly -n 80 --no-pager || true
+          sudo cat /etc/nginx/sites-available/hicsum || true

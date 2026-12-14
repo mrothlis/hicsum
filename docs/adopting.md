@@ -44,6 +44,10 @@ costs are hosting and staff time.
 
 ## Offices to involve
 
+At a University System of Georgia institution, see also
+[Notes for USG institutions](usg.md).
+
+
 - [ ] **Legal or contracts office**: the review your institution requires
       before using new software, even free software (at Columbus State
       University, a CARF filed with Legal Affairs).
@@ -51,7 +55,8 @@ costs are hosting and staff time.
       review. Hand them [security.md](security.md). Ask them too before
       allowing the optional location check at check-in.
 - [ ] **Central IT**: the server, web address, HTTPS certificate, backups and
-      campus sign-on.
+      campus sign-on (registering Hicsum with your SAML or OpenID Connect
+      sign-in service; [what to send them](single-sign-on.md#step-2-send-the-request-to-your-identity-team)).
 - [ ] **Registrar**: FERPA practice, the retention period, whether these
       records are official attendance records, and whether absence alert
       emails may go to advisors.

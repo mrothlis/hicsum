@@ -39,7 +39,8 @@ services:
     logging: *logging
     env_file: .env
     environment:
-      DATABASE_URL: postgres://hicsum:${POSTGRES_PASSWORD}@db:5432/hicsum
+      # The bundled database, unless .env names another (docs/install/databases.md).
+      DATABASE_URL: ${DATABASE_URL:-postgres://hicsum:${POSTGRES_PASSWORD}@db:5432/hicsum}
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     # Reachable only from this computer unless Caddy (below) or your own web server passes visitors to it.
@@ -59,7 +60,8 @@ services:
     logging: *logging
     env_file: .env
     environment:
-      DATABASE_URL: postgres://hicsum:${POSTGRES_PASSWORD}@db:5432/hicsum
+      # The bundled database, unless .env names another (docs/install/databases.md).
+      DATABASE_URL: ${DATABASE_URL:-postgres://hicsum:${POSTGRES_PASSWORD}@db:5432/hicsum}
       RUN_MIGRATIONS: "false"
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

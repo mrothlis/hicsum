@@ -2,7 +2,7 @@
 
 Two kinds of file are accepted:
 
-* One section's roster, uploaded by its instructor: a CougarVIEW / Brightspace
+* One section's roster, uploaded by its instructor: a Brightspace (D2L)
   class list export, or any CSV with a student ID and names. Column names are
   matched loosely (see ALIASES), so most exports work without editing.
 * Campus-wide files from the SIS, read by ``manage.py sync_rosters`` from
@@ -20,6 +20,7 @@ import io
 from dataclasses import dataclass, field
 from datetime import date
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
@@ -129,7 +130,7 @@ def parse_roster(data: bytes) -> ParsedRoster:
     if "campus_id" not in mapping:
         result.errors.append(
             "The file needs a student ID column, such as OrgDefinedId, Student ID or Campus ID. "
-            "In CougarVIEW, export the class list with the Org Defined ID included."
+            f"In {settings.LMS_NAME}, export the class list with the Org Defined ID included."
         )
         return result
     seen = set()

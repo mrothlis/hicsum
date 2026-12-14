@@ -32,7 +32,7 @@ the project owner or the right campus office decides.
 | Absence alert details | Counts total absences (not in a row), excused ones left out; one email per student per section, sent overnight; the instructor sets the number; the email states only the course and the count | Project owner, Registrar, advising office | `hicsum/alerts.py`, section settings |
 | Check-in code | 6 characters, changes every 30 seconds, the previous code also accepted | Project owner | `CHECKIN_CODE_SECONDS` |
 | Location check | Allowed only when the site sets `CHECKIN_LOCATION_ALLOWED=true`; 150 metres by default; a failed check waits for the instructor instead of being refused | Project owner, security office | `CHECKIN_LOCATION_ALLOWED`, section settings |
-| Public release | Repository stays private until the pilot and the copyright check with Legal Affairs are done | Project owner, Legal Affairs | — |
+| Public release | The project owner made the repository public on December 14, 2026, before the pilot. The copyright and name check with Legal Affairs is still to be done | Project owner, Legal Affairs | — |
 
 Absence alerts to advisors send a student's attendance outside the class. The
 Registrar should confirm this fits CSU's FERPA practice before the feature is

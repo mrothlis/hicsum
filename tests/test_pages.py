@@ -93,8 +93,28 @@ def test_setup_site_creates_admin(monkeypatch, db):
 
 
 @pytest.mark.django_db
+def test_setup_site_refuses_the_example_password(monkeypatch, db):
+    from django.contrib.auth import get_user_model
+
+    monkeypatch.setenv("DJANGO_SUPERUSER_USERNAME", "admin")
+    monkeypatch.setenv("DJANGO_SUPERUSER_PASSWORD", "change-me")
+    call_command("setup_site")
+    assert not get_user_model().objects.filter(username="admin").exists()
+
+
+@pytest.mark.django_db
 def test_run_nightly_once(db, settings, tmp_path):
     settings.ROSTER_CSV_DIR = str(tmp_path)
     (tmp_path / "terms.csv").write_text("term_code,term_name,start_date,end_date\nT9,Term,2027-01-01,2027-05-01\n")
     call_command("run_nightly")
     assert Term.objects.filter(code="T9").exists()
+
+
+@pytest.mark.django_db
+def test_lms_name_is_a_setting(client, section, users):
+    from django.test import override_settings
+
+    client.force_login(users["instructor"])
+    with override_settings(LMS_NAME="CougarVIEW"):
+        page = client.get(f"/sections/{section.pk}/report/").content.decode()
+    assert "For the CougarVIEW gradebook" in page
