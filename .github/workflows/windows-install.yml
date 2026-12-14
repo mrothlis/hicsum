@@ -239,8 +239,8 @@ jobs:
           if (Select-String -Path "$env:RUNNER_TEMP\update.log" -Pattern 'Failed to remove|Access is denied|WinError 5' -Quiet) { throw 'Packages could not be replaced while the site was running' }
           # The database driver must fit the locked packages, not replace one.
           if (Select-String -Path "$env:RUNNER_TEMP\update.log" -Pattern 'dependency conflicts|Successfully uninstalled' -Quiet) { throw 'An update replaced a locked package (see the log above)' }
-          $code = curl.exe -s -o NUL -w '%{http_code}' -H 'Host: attendance.example.edu' http://127.0.0.1/
-          Write-Host "Home page after the update: $code"
+          $code = curl.exe -s -o NUL -w '%{http_code}' -H 'Host: attendance.example.edu' http://127.0.0.1/accounts/login/
+          Write-Host "Sign-in page after the update: $code"
           if ($code -ne '200') { exit 1 }
 
       - name: "Guide step 11: remove it"
