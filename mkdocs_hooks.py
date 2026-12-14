@@ -35,4 +35,3 @@ def on_page_markdown(markdown, page, config, files):
         return match.group(1) + url + match.group(3)
 
     return LINK.sub(fix, markdown)
-
