@@ -1,28 +1,48 @@
-# Security, privacy and FERPA
+# Security and privacy
 
-Attendance is part of each student's education record under FERPA. This page
-says what Hicsum stores, who can see it, how it is protected, and what the
+Attendance records are confidential student records. This page describes
+what Hicsum stores, who can see it, how it is protected, and what the
 institution running it is responsible for. It ends with a
-[HECVAT-style summary](#hecvat-style-summary) for security reviews.
+[security review summary](#security-review-summary) for information security
+and privacy reviews.
 
-**Contents:** [What is stored](#what-is-stored) ·
+## Privacy law
+
+Hicsum does not assume any one legal framework. Which law applies depends on
+where the institution is and whom it serves. For example:
+
+- In the United States, attendance is part of a student's education record
+  under the Family Educational Rights and Privacy Act (FERPA).
+- In the European Union and the United Kingdom, attendance is personal data
+  under the General Data Protection Regulation (GDPR, and the UK GDPR).
+- Many other countries, states and provinces have their own data protection
+  or student-records laws.
+
+This page describes what the software does. Your institution's privacy,
+records or legal office decides how its own law applies, including the legal
+basis for processing, notices to students, and how to answer requests from
+students to see or correct their records. Hicsum is designed to make those
+decisions easier: it collects little, shows each student their own record
+(if turned on), logs every access, and deletes records on a schedule you set.
+
+**Contents:** [Privacy law](#privacy-law) · [What is stored](#what-is-stored) ·
 [What is never stored](#what-is-never-stored) ·
 [Who can do what](#who-can-do-what) · [The audit trail](#the-audit-trail) ·
 [Check-in codes](#check-in-codes) ·
 [Check-in safeguards](#check-in-safeguards-optional) ·
 [Absence alert emails](#absence-alert-emails-optional) ·
 [Retention](#retention) · [Downloads](#downloads) ·
-[Last date attended](#last-date-attended) · [Open records](#open-records) ·
+[Last date attended](#last-date-attended) · [Public records requests](#public-records-requests) ·
 [Sign-in and sessions](#sign-in-and-sessions) ·
 [Web security](#web-security) · [Secrets](#secrets) · [Backups](#backups) ·
 [Logs](#logs) · [What the institution is responsible for](#what-the-institution-is-responsible-for) ·
-[HECVAT-style summary](#hecvat-style-summary)
+[Security review summary](#security-review-summary)
 
 ## What is stored
 
 | Data | Where it comes from | Who can see it |
 |---|---|---|
-| Student name, roster ID, campus email, LMS username | Roster files | The section's instructors and teaching assistants; administrators |
+| Student name, roster ID, institutional email, LMS username | Roster files | The section's instructors and teaching assistants; administrators |
 | Advisor's email (optional) | Roster files | Administrators. Used only to send absence alerts, if turned on |
 | Enrollment status and drop date | Roster files | Same |
 | One mark per class meeting (Present, Absent, Late, Excused), when a student checked in, who last changed it, whether it is confirmed, and (if the location check is on) pass or fail | The tracker | Same; each student sees their own, unless that view is turned off |
@@ -30,12 +50,12 @@ institution running it is responsible for. It ends with a
 | Which absence alerts were sent, when, and to whom (student, advisor) | The tracker | The section's staff; administrators |
 | A short note on a mark (optional, can be turned off) | The instructor | Same |
 | "Extra check-in time" flag | The instructor | Same. The reason is never stored |
-| Staff and student sign-in accounts | Campus sign-in or the administrator | Administrators |
+| Staff and student sign-in accounts | Single sign-on or the administrator | Administrators |
 | The audit trail | The tracker | Administrators |
 
 ## What is never stored
 
-Social Security numbers, grades other than the attendance score, absence
+National identification numbers (such as Social Security numbers), grades other than the attendance score, absence
 reasons or medical notes, accommodation details, photos, GPS coordinates or
 any other position, device fingerprints, and students' network (IP) addresses. The web server in
 front of the tracker (Caddy, IIS or a load balancer) keeps its own access log
@@ -47,13 +67,13 @@ with IP addresses under its own retention; that log is outside the tracker.
 |---|---|
 | Instructor of the section | Everything for that section, including settings and downloads |
 | Teaching assistant | Take and change attendance, see reports. No downloads or settings by default |
-| Student | Check in to their own classes, see their own record (unless the campus or instructor turns that off) |
+| Student | Check in to their own classes, see their own record (unless the institution or instructor turns that off) |
 | Administrator (staff account) | Every section. Each time they open a section that isn't theirs, it is logged |
 
 There is deliberately no separate role for department chairs, advisors or the
-registrar; campus staff who need to see records are given administrator
+registrar; staff who need to see records are given administrator
 accounts. Advisors only receive absence alert emails, and only when the
-campus and the instructor turn that on.
+institution and the instructor turn that on.
 
 ## The audit trail
 
@@ -102,24 +122,24 @@ the instructor's tick, and an advisor's email on the roster. Each student gets
 at most one alert per section, sent by the nightly job, and each one is in the
 audit trail. The email says how many classes were missed and nothing else
 about the student's record. Before turning on advisor emails, your registrar
-should confirm they fit your FERPA practice (advisors normally have a
-legitimate educational interest, but that is your institution's call), and
-your advising office should say whether alerts belong in an existing
-early-alert process instead.
+or privacy office should confirm that sharing attendance with advisors is
+permitted under the law and policies that apply to you, and your advising
+office should say whether alerts belong in an existing early-alert process
+instead.
 
 ## Retention
 
 `RETENTION_DAYS_AFTER_TERM` keeps each term's records that many days after
 the term ends; the nightly job then deletes its marks, meetings and
 enrollments, and students with nothing left. The default, 0, keeps everything,
-because the right period comes from your records retention schedule (for USG
-institutions, the USG records retention schedules); ask your registrar or
-records officer. Deletions are recorded in the audit trail.
+because the right period comes from your institution's records retention
+schedule; ask your registrar or records officer. Deletions are recorded in the audit trail.
 
 ## Downloads
 
-Every download is named with "FERPA" and the pages tell instructors to keep
-files only where their institution allows student records.
+Every downloaded file name ends in "CONFIDENTIAL", and the pages tell
+instructors to keep files only where their institution allows student
+records.
 
 ## Last date attended
 
@@ -133,21 +153,22 @@ using Hicsum is never shown as missed or "never attended". Before the
 registrar or financial aid rely on it, agree with them
 whether this tool's records are official and what counts as attending.
 
-## Open records
+## Public records requests
 
-At a public institution, records in this system may be subject to open
-records law, with FERPA's protections for education records. Your legal
-office decides open records questions.
+At a public institution, records in this system may be subject to public
+records or freedom of information law, alongside the privacy protections that
+apply to student records. Your legal office decides how to answer such
+requests.
 
 ## Sign-in and sessions
 
-- **Campus sign-in** (SAML 2.0 or OpenID Connect) is the normal way in, so
+- **Single sign-on** (SAML 2.0 or OpenID Connect) is the normal way in, so
   passwords, password rules and multi-factor authentication stay with your
-  identity provider. Hicsum never sees campus passwords. See
+  identity provider. Hicsum never sees institutional passwords. See
   [Single sign-on](single-sign-on.md).
 - Only email domains you list may sign in (`SSO_ALLOWED_EMAIL_DOMAINS`), and
-  Hicsum refuses to start with campus sign-in on and that list empty.
-- A first campus sign-in never takes over an administrator or superuser
+  Hicsum refuses to start with single sign-on on and that list empty.
+- A first single sign-on never takes over an administrator or superuser
   account that happens to share its email address; an administrator connects
   those by hand.
 - With `LOCAL_LOGIN=admins-only`, only superuser (break-glass) accounts can use
@@ -164,7 +185,7 @@ office decides open records questions.
 
 HTTPS only in production; a strict Content Security Policy (scripts only from
 this site's own files); secure, HTTP-only cookies; CSRF protection; password
-sign-in throttling on the sign-in and Admin pages; campus sign-in with SAML 2.0 or OpenID Connect so
+sign-in throttling on the sign-in and Admin pages; single sign-on with SAML 2.0 or OpenID Connect so
 multi-factor authentication comes from your identity provider; a container
 that runs as a non-root user with no added privileges; locked dependency
 versions with checksums, checked weekly for known vulnerabilities, and a
@@ -206,10 +227,10 @@ Backups hold every student's attendance, so protect them like the database:
 The app writes its log, including the audit trail, to standard output
 (Docker, systemd and cloud logs) or to `LOG_FILE`. `LOG_FORMAT=json` suits a
 log system such as Splunk or Elastic. The log has usernames, section names
-and actions, not marks or notes. Refused campus sign-ins are logged as
-`Campus sign-in refused` with the reason. The web server or load balancer in
+and actions, not marks or notes. Refused single sign-on attempts are logged as
+`Single sign-on refused` with the reason. The web server or load balancer in
 front keeps its own access log with visitors' IP addresses. Your security
-office decides how long logs are kept and whether they go to the campus log
+office decides how long logs are kept and whether they go to the central log
 system.
 
 ## What the institution is responsible for
@@ -224,28 +245,30 @@ institution running it must:
 - Keeping logs, and deciding for how long.
 - Reviewing and installing updates.
 - Deciding who is an administrator, and removing access when people leave
-  (campus sign-in with `SSO_ADMIN_GROUPS` does this automatically).
-- Requiring multi-factor authentication in the campus identity provider.
+  (single sign-on with `SSO_ADMIN_GROUPS` does this automatically).
+- Requiring multi-factor authentication in the identity provider.
 - Setting `RETENTION_DAYS_AFTER_TERM` from the records retention schedule.
 - The institution's own reviews: security and data classification, privacy
-  and FERPA practice (registrar), accessibility, and contract or software
+  practice under the law that applies (registrar or privacy office), accessibility, and contract or software
   review. See [Offices to involve](adopting.md#offices-to-involve).
 
-## HECVAT-style summary
+## Security review summary
 
-The Higher Education Community Vendor Assessment Toolkit (HECVAT) is written
-for vendors that host a service. Hicsum is open-source software each
-institution runs itself, so many questions are about the institution's own
-hosting. This table says, for the areas security reviews ask about most,
-where the answer is. "Institution's responsibility" means the institution
-running Hicsum answers it for its own installation. It is not a completed
-HECVAT.
+Institutions often review software with a standard security questionnaire,
+such as the Higher Education Community Vendor Assessment Toolkit (HECVAT) or
+the Cloud Security Alliance's CAIQ. These questionnaires are written for
+vendors that host a service. Hicsum is open-source software each institution
+runs itself, so many questions concern the institution's own hosting. The
+table below covers the areas reviews ask about most and says where each
+answer is. "Institution's responsibility" means the institution running
+Hicsum answers it for its own installation. This is not a completed
+questionnaire.
 
 | Area | Status | Where to find it |
 |---|---|---|
-| Data stored and classification | Answered | [What is stored](#what-is-stored) and [What is never stored](#what-is-never-stored). Attendance is a FERPA education record |
-| Student data (FERPA) | Answered (software); institution's responsibility (practice) | This page; your registrar decides FERPA practice, such as advisor emails and student self-view |
-| Authentication and multi-factor | Answered | [Sign-in and sessions](#sign-in-and-sessions): campus SSO, so MFA comes from your identity provider; no built-in second factor for the break-glass account |
+| Data stored and classification | Answered | [What is stored](#what-is-stored) and [What is never stored](#what-is-never-stored). Attendance is a confidential student record |
+| Student privacy | Answered (software); institution's responsibility (practice) | [Privacy law](#privacy-law); your registrar or privacy office decides practice, such as advisor emails and student self-view |
+| Authentication and multi-factor | Answered | [Sign-in and sessions](#sign-in-and-sessions): single sign-on (SSO), so MFA comes from your identity provider; no built-in second factor for the break-glass account |
 | Authorization | Answered | [Who can do what](#who-can-do-what). Checked on every page; automated tests cover each role |
 | Encryption in transit | Answered | HTTPS only, HSTS available, Secure cookies ([Web security](#web-security)) |
 | Encryption at rest | Institution's responsibility | Data is in your database; use your database's or disk's encryption. Backups are encrypted with AES-256 ([Backups](#backups)) |

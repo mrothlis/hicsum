@@ -70,7 +70,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "hicsum",
-    # Campus single sign-on (see config/sso.py and docs/single-sign-on.md).
+    # Single sign-on (see config/sso.py and docs/single-sign-on.md).
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
@@ -184,7 +184,7 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 # Shown in the page header and on printed reports.
 SITE_NAME = os.environ.get("HICSUM_SITE_NAME", "Hicsum").strip() or "Hicsum"
 INSTITUTION_NAME = os.environ.get("HICSUM_INSTITUTION_NAME", "").strip()
-# What instructors call the LMS, in help text (for example CougarVIEW, or D2L).
+# What instructors call the LMS, in help text (for example D2L, or a local name for Brightspace).
 LMS_NAME = os.environ.get("HICSUM_LMS_NAME", "").strip() or "Brightspace"
 # The site's public address, such as https://hicsum.example.edu. Used in the
 # QR code and the short check-in address on the projector. Empty: taken from
@@ -215,7 +215,7 @@ CHECKIN_LOCATION_ALLOWED = env_bool("CHECKIN_LOCATION_ALLOWED", False)
 # student's advisor. Both need the EMAIL_* settings below. Off by default.
 ABSENCE_EMAILS = env_bool("ABSENCE_EMAILS", False)
 ABSENCE_EMAILS_TO_ADVISORS = env_bool("ABSENCE_EMAILS_TO_ADVISORS", False)
-# Outgoing mail (SMTP), from your campus mail team. Empty EMAIL_HOST: emails
+# Outgoing mail (SMTP), from your mail team. Empty EMAIL_HOST: emails
 # are written to the log instead of sent, which is fine for a trial.
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
 if EMAIL_HOST:
@@ -282,7 +282,7 @@ LOGGING = {
 LOGIN_MAX_FAILURES = int(os.environ.get("LOGIN_MAX_FAILURES", "10"))
 LOGIN_LOCKOUT_MINUTES = int(os.environ.get("LOGIN_LOCKOUT_MINUTES", "15"))
 
-# --- Campus single sign-on ---------------------------------------------------
+# --- Single sign-on ---------------------------------------------------
 # SSO_PROTOCOL=saml or oidc turns it on; LOCAL_LOGIN=admins-only then limits
 # username/password sign-in to superuser (break-glass) accounts. Every other
 # SSO_* setting is described in config/sso.py and docs/single-sign-on.md.

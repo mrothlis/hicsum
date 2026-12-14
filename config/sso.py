@@ -1,16 +1,16 @@
-"""Campus single sign-on (SSO) settings, read from environment variables.
+"""Single sign-on (SSO) settings, read from environment variables.
 
 Hicsum signs people in through django-allauth, which speaks both
-protocols campuses use:
+protocols institutions use:
 
 * SAML 2.0: Shibboleth / InCommon, Microsoft ADFS, Microsoft Entra ID,
   Okta, Google Workspace, and most others.
 * OpenID Connect (OIDC): Microsoft Entra ID, Okta, Google, Keycloak, and others.
 
-One campus normally has one sign-in service, so Hicsum is set up for one
+An institution normally has one sign-in service, so Hicsum is set up for one
 at a time with SSO_PROTOCOL=saml or SSO_PROTOCOL=oidc. Every value comes from
 the environment; nothing institution-specific lives in the code. See
-docs/single-sign-on.md for what each setting means and what to ask campus IT.
+docs/single-sign-on.md for what each setting means and what to ask your IT team.
 
 This module only builds settings. It must not import Django models.
 """
@@ -23,7 +23,7 @@ from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 
 # The name under which Hicsum's one SSO connection is registered. It is
-# part of the URLs campus IT needs (redirect URI, ACS URL, metadata URL), so
+# part of the URLs your IT team needs (redirect URI, ACS URL, metadata URL), so
 # it is fixed: changing it would break a connection that already works.
 SSO_SLUG = "campus"
 
@@ -79,8 +79,8 @@ DEFAULT_ATTRIBUTES = {
         "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name",
     ],
     # The ID your student information system uses for instructors (for example
-    # the Banner ID). Campuses release it under many names, so set
-    # SSO_ATTR_EMPLOYEE_ID to the name campus IT gives you.
+    # a student information system ID). Institutions release it under many names, so set
+    # SSO_ATTR_EMPLOYEE_ID to the name your IT team gives you.
     "employee_id": [
         "employee_id",
         "employeeID",
@@ -88,10 +88,10 @@ DEFAULT_ATTRIBUTES = {
         "urn:oid:2.16.840.1.113730.3.1.3",
         "http://schemas.microsoft.com/ws/2008/06/identity/claims/employeeid",
     ],
-    # The ID rosters use for students (for example the Banner ID or the LMS
+    # The ID rosters use for students (for example the SIS ID or the LMS
     # OrgDefinedId). Used to match a student who signs in to their roster
     # entry when their email address differs. Set SSO_ATTR_STUDENT_ID to the
-    # name campus IT gives you.
+    # name your IT team gives you.
     "student_id": [
         "student_id",
         "studentID",
@@ -164,7 +164,7 @@ def build(env=os.environ) -> dict:
         "SSO_PROTOCOL": protocol,
         "SSO_ENABLED": bool(protocol),
         "SSO_SLUG": SSO_SLUG,
-        "SSO_BUTTON_LABEL": env.get("SSO_BUTTON_LABEL", "").strip() or "Sign in with your campus account",
+        "SSO_BUTTON_LABEL": env.get("SSO_BUTTON_LABEL", "").strip() or "Sign in with your institutional account",
         "SSO_ATTRIBUTES": attribute_names(env),
         # Only these email domains may sign in (strongly recommended), e.g. "example.edu".
         # Subdomains count: "example.edu" also allows "mail.example.edu".
@@ -179,7 +179,7 @@ def build(env=os.environ) -> dict:
         # Let SSO sign in to an existing superuser account with the same email.
         # Off by default so the break-glass admin account stays password-only.
         "SSO_LINK_SUPERUSERS": _bool(env, "SSO_LINK_SUPERUSERS", False),
-        # Let a first campus sign-in connect to an existing administrator (staff)
+        # Let a first single sign-on connect to an existing administrator (staff)
         # account with the same email. Off by default: an administrator links
         # those by hand (docs/single-sign-on.md). Superusers also need SSO_LINK_SUPERUSERS.
         "SSO_LINK_STAFF_BY_EMAIL": _bool(env, "SSO_LINK_STAFF_BY_EMAIL", False),
@@ -234,9 +234,7 @@ def build(env=os.environ) -> dict:
         sso_url = env.get("SSO_SAML_IDP_SSO_URL", "").strip()
         idp_cert = _value_or_file(env, "SSO_SAML_IDP_CERT")
         if not entity_id:
-            raise RuntimeError(
-                "SSO_PROTOCOL=saml needs SSO_SAML_IDP_ENTITY_ID (the campus sign-in service's entity ID)."
-            )
+            raise RuntimeError("SSO_PROTOCOL=saml needs SSO_SAML_IDP_ENTITY_ID (the sign-in service's entity ID).")
         idp = {"entity_id": entity_id}
         if metadata_url:
             idp["metadata_url"] = metadata_url
@@ -252,7 +250,7 @@ def build(env=os.environ) -> dict:
         names = out["SSO_ATTRIBUTES"]
         advanced = {
             # Reject responses where neither the assertion nor the whole message is
-            # signed by the campus service (python3-saml always requires one).
+            # signed by the sign-in service (python3-saml always requires one).
             "want_assertion_signed": _bool(env, "SSO_SAML_WANT_ASSERTION_SIGNED", True),
             "want_message_signed": _bool(env, "SSO_SAML_WANT_MESSAGE_SIGNED", False),
             "reject_idp_initiated_sso": True,
@@ -267,7 +265,7 @@ def build(env=os.environ) -> dict:
                     "x509cert": sp_cert,
                     "private_key": sp_key,
                     "authn_request_signed": True,
-                    # The campus service may then encrypt what it sends. Require it only if asked.
+                    # The sign-in service may then encrypt what it sends. Require it only if asked.
                     "want_assertion_encrypted": _bool(env, "SSO_SAML_WANT_ASSERTION_ENCRYPTED", False),
                 }
             )
@@ -307,7 +305,7 @@ def build(env=os.environ) -> dict:
     out["SOCIALACCOUNT_PROVIDERS"] = providers
     if protocol and not out["SSO_ALLOWED_EMAIL_DOMAINS"] and not out["SSO_ALLOW_ANY_DOMAIN"]:
         raise ImproperlyConfigured(
-            "Campus sign-in (SSO_PROTOCOL) is on, but SSO_ALLOWED_EMAIL_DOMAINS is empty, so anyone the "
+            "Single sign-on (SSO_PROTOCOL) is on, but SSO_ALLOWED_EMAIL_DOMAINS is empty, so anyone the "
             "sign-in service vouches for could get in. Set SSO_ALLOWED_EMAIL_DOMAINS to your email domain "
             "(for example SSO_ALLOWED_EMAIL_DOMAINS=example.edu). If you really mean to allow every domain, "
             "set SSO_ALLOW_ANY_DOMAIN=true instead."

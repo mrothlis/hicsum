@@ -10,5 +10,5 @@ you pick one of these guides and says what each one has been tested on.
 - [Amazon Web Services](aws.md)
 - [Google Cloud](google-cloud.md)
 - [Databases](databases.md): PostgreSQL, SQL Server, MySQL and MariaDB
-- [Set up Hicsum for your campus](set-up.md): after any of the above, plus
+- [Set up Hicsum for your institution](set-up.md): after any of the above, plus
   the go-live checklist

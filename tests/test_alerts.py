@@ -72,7 +72,7 @@ def test_advisor_needs_site_and_section_switch(current, students):
         alerts.send_all()
     assert sorted(m.to[0] for m in mail.outbox) == ["advisor@example.edu", students[0].email]
     advisor = next(m for m in mail.outbox if m.to == ["advisor@example.edu"])
-    assert "FERPA" in advisor.body and students[0].campus_id in advisor.body
+    assert "confidential student record" in advisor.body and students[0].campus_id in advisor.body
     assert AbsenceAlert.objects.get().to_advisor
 
 

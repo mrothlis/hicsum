@@ -2,7 +2,7 @@
 
 ## 0.1.0a0 (unreleased)
 
-### Documentation and install options, as complete as Syllabrary's
+### Documentation and install options
 
 - Install guides for every setup: Linux with Docker (with the `hicsum.sh`
   helper: configure, HTTPS, backups with encryption, restore, update,
@@ -10,10 +10,10 @@
   `deploy/linux/hicsum-service.sh`), Windows Server with IIS
   (`deploy/windows/install.ps1`), Azure, AWS and Google Cloud, plus a
   databases guide and an install chooser (`docs/INSTALL.md`).
-- New guides: set up for your campus with a go-live checklist, a complete
+- New guides: set up for your institution with a go-live checklist, a complete
   administration reference, a standalone single sign-on guide, a feature
   guide with screenshots, LMS and LTI, a glossary, a draft accessibility
-  conformance report (WCAG 2.1 AA), a HECVAT-style security summary, and a
+  conformance report (WCAG 2.1 AA), a security review summary, and a
   one-page faculty quick-start PDF. GOVERNANCE.md, CITATION.cff and issue
   forms. The docs build as a website (`mkdocs.yml`), checked strictly in CI.
 - CI now runs the install guides on fresh Linux and Windows machines, the
@@ -27,9 +27,9 @@
   containers; `setup_site` refuses the example password; the LMS name in help
   text is a setting (`HICSUM_LMS_NAME`, default Brightspace).
 
-First working version: milestones 1 and 2 of the build plan.
+First working version.
 
-- Design decisions from December 10, 2026 (docs/decisions.md):
+- Design decisions (docs/decisions.md):
   - Optional check-in safeguards, each off by default: confirm each check-in,
     one check-in per phone or computer, and a location check that keeps only
     pass or fail (needs `CHECKIN_LOCATION_ALLOWED=true`).
@@ -47,8 +47,7 @@ First working version: milestones 1 and 2 of the build plan.
     says which of each student's courses use Hicsum and which don't, by
     student or by course, and never shows a course not using it as missed.
 - Renamed from the working name "attendance tracker" to Hicsum (package
-  `hicsum`, settings `HICSUM_*`). The name is pending Legal Affairs clearance
-  and a USPTO trademark search.
+  `hicsum`, settings `HICSUM_*`).
 
 - Terms, sections, rosters from instructor CSV uploads (Brightspace exports
   or any CSV with a student ID) with a preview, and nightly registrar files.
@@ -61,7 +60,7 @@ First working version: milestones 1 and 2 of the build plan.
 - Reports with totals, percentage and last date attended; full CSV;
   Brightspace grade import file; absence-streak alerts for instructors;
   optional term-wide last-date-attended report.
-- Campus single sign-on (SAML 2.0, OpenID Connect) adapted from Syllabrary,
+- Single sign-on (SAML 2.0, OpenID Connect) adapted from Syllabrary,
   with students matched to rosters.
 - Audit trail, retention purge, security headers, sign-in throttling.
 - Docker image and Compose file with Caddy for HTTPS and a nightly-jobs

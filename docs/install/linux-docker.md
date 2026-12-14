@@ -22,7 +22,7 @@ change the code.
 > fresh Ubuntu 24.04 machine on every change: the helper's `configure`,
 > `start`, `check`, `demo`, `backup`, `restore` and `schedule-jobs`, and
 > HTTPS through Caddy with a test certificate. Those tests can't cover a
-> Let's Encrypt certificate, your own certificate files, your campus
+> Let's Encrypt certificate, your own certificate files, your institution
 > network, firewall or mail server, or a real class, so try it on a test
 > server first and report what happens on the project's GitHub page.
 
@@ -40,7 +40,7 @@ change the code.
 - [Part 5. Answer three setup questions](#part-5-answer-three-setup-questions)
 - [Part 6. Start Hicsum](#part-6-start-hicsum)
 - [Part 7. Create your administrator login](#part-7-create-your-administrator-login)
-- [Part 8. Set it up for your campus](#part-8-set-it-up-for-your-campus)
+- [Part 8. Set it up for your institution](#part-8-set-it-up-for-your-institution)
 - [Part 9. Backups and restoring](#part-9-backups-and-restoring)
 - [Part 10. Nightly backups and the nightly jobs](#part-10-nightly-backups-and-the-nightly-jobs)
 - [Part 11. Updating to a new version](#part-11-updating-to-a-new-version)
@@ -70,8 +70,8 @@ change the code.
   start, stop, check, back up, restore, update.
 - Encrypted nightly backups.
 
-Hicsum stores **student education records** (attendance) protected by
-FERPA. It never changes anything in your SIS or LMS.
+Hicsum stores **confidential student records** (attendance), which privacy
+law protects. It never changes anything in your SIS or LMS.
 
 ### 0.2 What to ask your IT department for
 
@@ -82,8 +82,8 @@ IT. You can copy this list into an email or a ticket.
 >
 > 1. **A virtual machine** running **Ubuntu Server 24.04 LTS** with 2 CPU
 >    cores, 4 GB of memory and 40 GB of disk. It will hold student
->    education records (attendance), so it should sit in the network zone
->    the security office uses for FERPA data. (This size is an estimate; it
+>    student records (attendance), so it should sit in the network zone
+>    the security office uses for confidential student data. (This size is an estimate; it
 >    hasn't been measured with real class loads yet.)
 > 2. **A login on that machine with sudo (administrator) rights**, that I can
 >    reach with SSH from my office computer.
@@ -104,7 +104,7 @@ IT. You can copy this list into an email or a ticket.
 >    (with its intermediate certificates) and its private key, without a
 >    password.
 > 7. *Only if we'll use absence alert emails:* the name and port of the
->    campus mail relay (SMTP), permission for this server to send through
+>    mail relay (SMTP), permission for this server to send through
 >    it, and an approved sender address such as
 >    `attendance-noreply@example.edu`.
 
@@ -120,8 +120,8 @@ of offices):
 - **Where rosters come from.** Instructors can upload their own, which
   needs nothing from IT. Nightly files from the registrar are optional
   ([Rosters](../rosters.md)).
-- **Campus sign-in.** Students and instructors should sign in with their
-  campus accounts; that needs your identity team
+- **Single sign-on.** Students and instructors should sign in with their
+  institutional accounts; that needs your identity team
   ([Single sign-on](../single-sign-on.md)).
 
 ### 0.3 What you need on your own computer
@@ -214,7 +214,7 @@ sudo apt install -y git curl nano openssl
 
 ### 2.3 Set the server's time zone
 
-Nightly backups run by the server's clock, so set it to your campus time
+Nightly backups run by the server's clock, so set it to your institution time
 zone. Replace `America/New_York` if you are elsewhere (for example
 `America/Chicago`, `America/Denver`, `America/Los_Angeles`):
 
@@ -227,7 +227,7 @@ timedatectl
 
 ### 2.4 Turn on the server's firewall (skip if IT manages it for you)
 
-Ask IT first: some campuses manage firewalls elsewhere and prefer you leave
+Ask IT first: some institutions manage firewalls elsewhere and prefer you leave
 this alone. If they say go ahead, run these **in this order**. The first line
 keeps your SSH connection open, so don't skip it.
 
@@ -322,13 +322,13 @@ optional for real use. Pick one:
 | Answer | Choose it when | What you need |
 |---|---|---|
 | `automatic` | Your site will be on the public internet. **Recommended.** | The web address is in public DNS pointing at this server, and ports 80 and 443 are open to the internet. A free certificate comes from Let's Encrypt and renews itself. |
-| `own-certificate` | IT gave you certificate files, or the server is only reachable on campus. | Two files, copied in [step 5.1](#51-only-for-own-certificate-copy-in-your-certificate-files). |
+| `own-certificate` | IT gave you certificate files, or the server is only reachable on your internal network. | Two files, copied in [step 5.1](#51-only-for-own-certificate-copy-in-your-certificate-files). |
 | `test-certificate` | You want to try the server before the real certificate is ready. | Nothing. Browsers show a warning ("Your connection is not private") that you click past. **Not for real use**, and phones may refuse it. |
-| `none` | Your campus puts its own web server or load balancer in front, and it handles HTTPS. | Then you are also asked whether that web server is on another computer. See [Appendix B](#b3-an-existing-web-server-or-load-balancer-in-front). |
+| `none` | Your institution puts its own web server or load balancer in front, and it handles HTTPS. | Then you are also asked whether that web server is on another computer. See [Appendix B](#b3-an-existing-web-server-or-load-balancer-in-front). |
 
 ### Question 3: Time zone
 
-Your campus time zone, such as `America/New_York`. Class meetings, check-in
+Your institution's time zone, such as `America/New_York`. Class meetings, check-in
 times and the nightly jobs use it. Press Enter to accept the suggestion if
 it's right.
 
@@ -467,7 +467,7 @@ Hicsum now starts by itself whenever the server restarts.
 sudo ./hicsum.sh create-admin
 ```
 
-It asks for a **username** (for example your campus username), an
+It asks for a **username** (for example your institutional username), an
 **email** (press Enter to skip) and a **password** twice. Nothing shows
 while you type the password. Use a long one: this login can see every
 student's attendance.
@@ -498,12 +498,12 @@ real server**: it adds fictional people to your records.
 
 ---
 
-## Part 8. Set it up for your campus
+## Part 8. Set it up for your institution
 
 Hicsum now runs. The rest of the setup is the same on every kind of
 install, so it has its own guide:
-**[Set up Hicsum for your campus](set-up.md)**. It covers your
-institution's name, terms and sections, rosters, campus sign-in, absence
+**[Set up Hicsum for your institution](set-up.md)**. It covers your
+institution's name, terms and sections, rosters, single sign-on, absence
 alert emails, the retention period, and the go-live checklist.
 
 On this install:
@@ -592,7 +592,7 @@ A backup on the same server is lost if the server is. Do at least one:
   data, then delete the copy in your home folder on the server
   (`rm ~/hicsum-DATE.tar.gz.enc`).
 
-Backups are copies of education records too: keep them no longer than your
+Backups are copies of student records too: keep them no longer than your
 retention period.
 
 ### 9.4 Restore a backup
@@ -755,7 +755,7 @@ database, so going back needs both.
 ## Part 12. Go-live checklist
 
 Use the full checklist in
-[Set up Hicsum for your campus](set-up.md#go-live-checklist). On this
+[Set up Hicsum for your institution](set-up.md#go-live-checklist). On this
 install, also:
 
 - [ ] `sudo ./hicsum.sh check` shows no `PROBLEM` lines.
@@ -814,7 +814,7 @@ resolve host`, `Connection timed out`, or `failed to solve ... pip install`:
 the server can't reach the internet. Send IT the list of addresses in
 [Part 0.2](#02-what-to-ask-your-it-department-for), item 3.
 
-If your campus requires an **outbound web proxy**, give it to Docker. Replace
+If your institution requires an **outbound web proxy**, give it to Docker. Replace
 `PROXY-ADDRESS:PORT` with what IT tells you:
 
 ```sh
@@ -833,11 +833,11 @@ sudo systemctl restart docker
 2. Check that the web address points at this server. On your computer, run
    `nslookup attendance.example.edu` (your address); the IP address it shows
    must be the server's. If not, ask IT to fix the DNS record.
-3. Ask IT whether ports 80 and 443 are open to you, both on the campus
+3. Ask IT whether ports 80 and 443 are open to you, both on the institution
    firewall and, if you did Part 2.4, with `sudo ufw status`.
 
-**It works on campus but not on students' phones**: ports 80 and 443 are
-open only to the campus network, or the address is only in campus DNS. Ask
+**It works on the internal network but not on students' phones**: ports 80 and 443 are
+open only to the institution's network, or the address is only in your DNS. Ask
 IT to open them to the internet (students often check in over cellular
 data).
 
@@ -857,7 +857,7 @@ above (the address doesn't match the settings), or you opened the site with
 - With `automatic`, run `sudo ./hicsum.sh logs caddy` and look for
   `challenge failed` or `could not get certificate`. Let's Encrypt must
   reach your server from the internet on ports 80 and 443 at your web
-  address. If your server is on campus only, it can't; ask IT for a
+  address. If your server is on the internal network only, it can't; ask IT for a
   certificate and switch to `own-certificate` (run `configure` again).
   Let's Encrypt also limits how many attempts you get per week, so fix the
   cause before restarting many times.
@@ -919,11 +919,11 @@ or reset the password as above.
 `sudo ./hicsum.sh restart`.
 
 **Students see "We couldn't find you on a class roster"**: their sign-in
-account isn't linked to a roster entry. With campus sign-in, check their
+account isn't linked to a roster entry. With single sign-on, check their
 roster email matches the email the identity provider sends, or set
 `SSO_ATTR_STUDENT_ID` ([Single sign-on](../single-sign-on.md)).
 
-Campus sign-in problems are covered in
+Single sign-on problems are covered in
 [Single sign-on](../single-sign-on.md#troubleshooting).
 
 ### The disk is full
@@ -965,7 +965,7 @@ how to delete the backups and the folder.
 
 ## Appendix A. Common settings
 
-These are the settings most campuses change. **Every** setting is in the
+These are the settings most institutions change. **Every** setting is in the
 [administration reference](../admin-reference.md#settings), and
 `.env.example` lists each one with a short note.
 
@@ -1010,13 +1010,13 @@ isn't in the file, add a new line `NAME=value`.
 | `DATABASE_URL` | How the app finds the database. Contains the same password. To use a database run by IT instead, see [Appendix B](#b1-a-database-run-by-your-it-department). |
 | `BACKUP_PASSPHRASE_FILE` | The file with the passphrase that encrypts backups ([Part 9.2](#92-encrypt-your-backups)). |
 
-### Campus and records
+### Institution and records
 
 | Setting | Default | What it means |
 |---|---|---|
-| `TIME_ZONE` | `America/New_York` | Campus time zone. Class times, check-in and the nightly jobs use it. |
+| `TIME_ZONE` | `America/New_York` | Local time zone. Class times, check-in and the nightly jobs use it. |
 | `HICSUM_INSTITUTION_NAME` | empty | Your institution's name, shown in the page header and on printed reports. |
-| `HICSUM_SITE_NAME` | `Hicsum` | The site's name in the header. Many campuses use `Class Attendance`. |
+| `HICSUM_SITE_NAME` | `Hicsum` | The site's name in the header. Many institutions use `Class Attendance`. |
 | `RETENTION_DAYS_AFTER_TERM` | `0` (keep everything) | Days to keep each term's records after it ends; the nightly job then deletes them. From your records retention schedule. |
 | `STUDENT_SELF_VIEW` | `true` | Students can see their own record (each instructor can still turn it off). |
 | `ROSTER_CSV_DIR` | empty | Set to `/data/rosters` to read the registrar's nightly files from `/opt/hicsum/data/rosters` ([Rosters](../rosters.md)). |
@@ -1029,8 +1029,8 @@ isn't in the file, add a new line `NAME=value`.
 | `CHECKIN_LOCATION_ALLOWED` | `true` lets instructors turn on the location check at check-in. Ask your security office first ([Security](../security.md#check-in-safeguards-optional)). |
 | `ABSENCE_EMAILS` | `true` lets instructors turn on absence alert emails. Needs the `EMAIL_*` settings. |
 | `ABSENCE_EMAILS_TO_ADVISORS` | `true` also lets instructors include the student's advisor. Ask your registrar first. |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | Your campus mail relay and approved sender. Without `EMAIL_HOST`, emails go to the log instead. |
-| `SSO_PROTOCOL` and the other `SSO_*` settings, `LOCAL_LOGIN` | Campus single sign-on ([Single sign-on](../single-sign-on.md#every-sso-setting)). |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | Your institution mail relay and approved sender. Without `EMAIL_HOST`, emails go to the log instead. |
+| `SSO_PROTOCOL` and the other `SSO_*` settings, `LOCAL_LOGIN` | Single sign-on ([Single sign-on](../single-sign-on.md#every-sso-setting)). |
 | `BACKUP_KEEP` | How many backups `hicsum.sh backup` keeps (default 14). |
 
 ---
@@ -1056,7 +1056,7 @@ Each has its own guide; see [all the ways to install](../INSTALL.md).
 
 ### B.3 An existing web server or load balancer in front
 
-If campus HTTPS is handled by your own nginx, Apache, IIS, F5 or cloud load
+If HTTPS is handled by your own nginx, Apache, IIS, F5 or cloud load
 balancer, run `configure` with HTTPS `none`:
 
 - If that web server is **on the same server**, answer `no` to "another

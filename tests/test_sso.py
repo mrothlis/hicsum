@@ -1,4 +1,4 @@
-"""Campus single sign-on: settings and how a sign-in finds its account."""
+"""Single sign-on: settings and how a sign-in finds its account."""
 
 import pytest
 from allauth.core.exceptions import ImmediateHttpResponse

@@ -1,13 +1,13 @@
-# Campus single sign-on (SSO)
+# Single sign-on (SSO)
 
 With single sign-on, students, instructors and administrators sign in to Hicsum
-with the same campus account they use for email and the LMS. Nobody needs a
+with the same institutional account they use for email and the LMS. Nobody needs a
 separate Hicsum password, and a student who scans the check-in code in class
 signs in with the account they already know.
 
 This guide assumes you have a working Hicsum (see [INSTALL.md](INSTALL.md))
-and that someone else, usually a campus identity or IT security team, runs your
-campus sign-in service. You don't need to know how SSO works inside. You need
+and that someone else, usually an identity or IT security team, runs your
+sign-in service. You don't need to know how SSO works inside. You need
 to send that team a request, wait for their answer, and copy their answer into
 Hicsum's settings file.
 
@@ -17,7 +17,7 @@ minutes to finish.
 **Contents**
 
 - [What changes for whom](#what-changes-for-whom)
-- [Step 1. Find out which kind of SSO your campus uses](#step-1-find-out-which-kind-of-sso-your-campus-uses)
+- [Step 1. Find out which kind of SSO your institution uses](#step-1-find-out-which-kind-of-sso-your-institution-uses)
 - [Step 2. Send the request to your identity team](#step-2-send-the-request-to-your-identity-team)
 - [Step 3. Put their answer into Hicsum's settings](#step-3-put-their-answer-into-hicsums-settings)
 - [Step 4. Restart and test](#step-4-restart-and-test)
@@ -35,15 +35,15 @@ minutes to finish.
 
 | Who | Without SSO | With SSO |
 |---|---|---|
-| Students | Can't sign in unless an administrator makes them a password, which is not practical. Instructors take attendance by hand. | **Sign in with your campus account** after scanning the class check-in code. Hicsum connects them to their roster entry automatically. |
-| Instructors and TAs | Hicsum username and password | Campus account. Their sections are waiting for them if they're listed as staff for a section ([staff.csv](rosters.md) or **Admin**). |
-| Administrators | Username and password | Campus account, if you set up an administrator group ([below](#administrators-and-limiting-who-can-sign-in)), or connected by hand. |
-| Break-glass administrator | Username and password | **Unchanged.** Keep one local superuser account so you can still get in if campus sign-in is down. |
+| Students | Can't sign in unless an administrator makes them a password, which is not practical. Instructors take attendance by hand. | **Sign in with your institutional account** after scanning the class check-in code. Hicsum connects them to their roster entry automatically. |
+| Instructors and TAs | Hicsum username and password | Institutional account. Their sections are waiting for them if they're listed as staff for a section ([staff.csv](rosters.md) or **Admin**). |
+| Administrators | Username and password | Institutional account, if you set up an administrator group ([below](#administrators-and-limiting-who-can-sign-in)), or connected by hand. |
+| Break-glass administrator | Username and password | **Unchanged.** Keep one local superuser account so you can still get in if single sign-on is down. |
 
 In practice, **student self check-in needs SSO**. Without it, Hicsum still
 works for instructors who take attendance themselves.
 
-Hicsum works with both kinds of campus SSO:
+Hicsum works with both kinds of single sign-on (SSO):
 
 - **SAML 2.0**: Shibboleth and InCommon, Microsoft ADFS, Microsoft Entra ID
   (formerly Azure AD), Okta, Google Workspace, Ping, CAS servers with SAML,
@@ -51,27 +51,27 @@ Hicsum works with both kinds of campus SSO:
 - **OpenID Connect (OIDC)**: Microsoft Entra ID, Okta, Google, Keycloak, Ping,
   and others.
 
-Signing out of Hicsum does not sign the person out of their campus account.
-That is normal for campus SSO. On a shared or lab computer, students should
+Signing out of Hicsum does not sign the person out of their institutional account.
+That is normal for single sign-on (SSO). On a shared or lab computer, students should
 close the browser when they're done.
 
 > **Before you start at a public institution:** connecting a new application to
-> campus sign-in usually needs approval, and attendance is part of a student's
-> education record under FERPA. Ask your IT department how to request a new
-> SSO connection (many campuses have a form for "new SSO application" or
+> single sign-on usually needs approval, and attendance is part of a student's
+> confidential student record. Ask your IT department how to request a new
+> SSO connection (many institutions have a form for "new SSO application" or
 > "SAML/OIDC integration"), and see [adopting.md](adopting.md#offices-to-involve)
-> for the other offices to involve. Don't connect to the real campus service
+> for the other offices to involve. Don't connect to the real sign-in service
 > without approval.
 
 ---
 
-## Step 1. Find out which kind of SSO your campus uses
+## Step 1. Find out which kind of SSO your institution uses
 
-Ask your IT help desk: "Do we connect new web applications to campus sign-in
+Ask your IT help desk: "Do we connect new web applications to single sign-on
 with SAML or OpenID Connect, and who handles those requests?" If they say
 both, pick the one they prefer. If you have to choose yourself:
 
-| Your campus sign-in is... | Use |
+| Your single sign-on is... | Use |
 |---|---|
 | Shibboleth, or you're in InCommon | SAML |
 | Microsoft ADFS | SAML |
@@ -98,7 +98,7 @@ your Hicsum address everywhere, and send it the way your IT department asks
 >
 > We are setting up Hicsum, a class attendance tool, at
 > https://attendance.example.edu. Students, instructors and staff need to sign
-> in to it with their campus accounts. Students sign in on their phones to
+> in to it with their institutional accounts. Students sign in on their phones to
 > check in to class.
 >
 > Our service provider (SP) details:
@@ -136,7 +136,7 @@ your Hicsum address everywhere, and send it the way your IT department asks
 >
 > We are setting up Hicsum, a class attendance tool, at
 > https://attendance.example.edu. Students, instructors and staff need to sign
-> in to it with their campus accounts. Students sign in on their phones to
+> in to it with their institutional accounts. Students sign in on their phones to
 > check in to class.
 >
 > Please register a confidential web application (authorization code flow):
@@ -206,15 +206,15 @@ replacing the example values with what your identity team sent. Then save
 (Ctrl+O, Enter) and exit (Ctrl+X).
 
 Every block starts with the same three lines. Change the domains to your
-campus email domains, **including the one students use**:
+institutional email domains, **including the one students use**:
 
 ```sh
-# --- Campus single sign-on ---
+# --- Single sign-on ---
 SSO_ALLOWED_EMAIL_DOMAINS=example.edu,students.example.edu
-SSO_BUTTON_LABEL=Sign in with your campus account
+SSO_BUTTON_LABEL=Sign in with your institutional account
 ```
 
-`SSO_ALLOWED_EMAIL_DOMAINS` makes sure only accounts from your campus can sign
+`SSO_ALLOWED_EMAIL_DOMAINS` makes sure only accounts from your institution can sign
 in. Always set it. List every domain separated by commas. Subdomains are
 included automatically, so `example.edu` alone also allows
 `students.example.edu`. Hicsum refuses to start with SSO turned on and this
@@ -333,8 +333,8 @@ on its roster:
 
 1. Open a **private (incognito) browser window**, go to your Hicsum address
    and click **Sign in**.
-2. You should see a **Sign in with your campus account** button. Click it.
-3. Sign in on your campus sign-in page. You come back to Hicsum. An instructor
+2. You should see a **Sign in with your institutional account** button. Click it.
+3. Sign in on your single sign-on page. You come back to Hicsum. An instructor
    sees **My sections**.
 4. Ask one instructor who is listed as staff for a section to try it. They
    should see their own sections.
@@ -350,7 +350,7 @@ If something goes wrong, see [Troubleshooting](#troubleshooting).
 
 ## Step 5. Turn off passwords for everyone but the break-glass account
 
-Once campus sign-in works, you can stop everyone else from using Hicsum
+Once single sign-on works, you can stop everyone else from using Hicsum
 passwords. Add to `.env`:
 
 ```sh
@@ -359,24 +359,24 @@ LOCAL_LOGIN=admins-only
 
 and restart. Now:
 
-- The sign-in page shows only the campus button, plus a small link for the
+- The sign-in page shows only the single sign-on button, plus a small link for the
   **break-glass administrator account** that opens the Admin sign-in page.
 - Only **superuser** accounts (the ones made with
   `sudo ./hicsum.sh create-admin` or `createsuperuser`) can sign in with a
   password, on either page. Everyone else, including administrators who
   aren't superusers, gets the same "enter a correct username and password"
-  message as for a wrong password, and should use the campus button.
+  message as for a wrong password, and should use the single sign-on button.
 
 Keep at least one superuser account with a strong password stored somewhere
 safe (a password manager your institution approves). It's your way in if
-campus sign-in is down or misconfigured. To go back, remove the line and
+single sign-on is down or misconfigured. To go back, remove the line and
 restart.
 
 ---
 
 ## How people are matched to their classes
 
-When someone signs in with their campus account, Hicsum finds their account in
+When someone signs in with their institutional account, Hicsum finds their account in
 this order:
 
 1. **Someone who signed in with SSO before**: the same account as last time,
@@ -398,7 +398,7 @@ this when exactly one unclaimed roster entry matches, and records
 in and, if the instructor allows it, see their own attendance.
 
 That's why roster emails matter. If a student sees "We couldn't find you on a
-class roster", their roster email differs from their campus email and no
+class roster", their roster email differs from their institutional email and no
 student ID matched. Fix the email in the roster file and upload it again (or
 in **Admin, Students**), or set up the student ID; their next sign-in links
 them.
@@ -409,9 +409,9 @@ because anyone could have typed that address. Services that never send the
 claim (Microsoft Entra ID, for one) are not affected. To refuse sign-ins that
 don't send `email_verified` at all, set `SSO_OIDC_REQUIRE_EMAIL_VERIFIED=true`.
 
-### Administrator accounts and campus sign-in
+### Administrator accounts and single sign-on
 
-Step 2 above never connects a first campus sign-in to an **administrator**
+Step 2 above never connects a first single sign-on to an **administrator**
 account (one with **Staff status**) or a **superuser** account. If someone
 could get an email address that matches an administrator's, for example
 through a reused or misconfigured address, they would otherwise get that
@@ -419,16 +419,16 @@ administrator's rights, including every section's attendance. The person sees
 "This is an administrator account" and can keep signing in with their
 username and password (until you turn on `LOCAL_LOGIN=admins-only`).
 
-To connect an administrator's campus sign-in to their account, use one of these:
+To connect an administrator's single sign-on to their account, use one of these:
 
 - **By hand.** Ask your identity team for the person's stable ID (the value
   of the `SSO_ATTR_UID` attribute, the persistent NameID, or for OpenID
   Connect the `sub` claim). Sign in as a superuser, open **Admin, Social
   accounts, Add social account**, choose the person's account as **User**,
-  provider `campus`, and the stable ID as **UID**. Save. Their next campus
+  provider `campus`, and the stable ID as **UID**. Save. Their next
   sign-in uses that account.
 - **With a setting, for a short time.** Add `SSO_LINK_STAFF_BY_EMAIL=true` to
-  the settings file and restart. Ask the person to sign in with the campus
+  the settings file and restart. Ask the person to sign in with the institution
   button once. Remove the line again and restart. Once connected, later
   sign-ins work without the setting.
 
@@ -443,12 +443,12 @@ your break-glass account stays password-only unless you decide otherwise.
 |---|---|
 | Student | Automatic: connected to their roster entry by email or student ID. |
 | Instructor or TA | Listed as staff for a section: by email in `staff.csv`, or in the section's staff list in **Admin, Sections** (the account must exist first). |
-| Administrator | Either give their account **Staff status** in **Admin, Users** by hand, or let a campus group decide (below). Administrators can see every section's attendance and the term-wide reports. |
+| Administrator | Either give their account **Staff status** in **Admin, Users** by hand, or let a directory group decide (below). Administrators can see every section's attendance and the term-wide reports. |
 
 Hicsum has no chair, advisor or registrar roles. See
 [decisions.md](decisions.md) for why.
 
-**Administrators from a campus group.** Ask your identity team for a group
+**Administrators from a directory group.** Ask your identity team for a group
 (for example `hicsum-admins`) and to send group membership. Then:
 
 ```sh
@@ -461,7 +461,7 @@ trail (`auth.sso_admin_role`). Superusers are never changed. With Microsoft
 Entra ID, groups arrive as long ID numbers; use the group's **Object ID**.
 Keep this group small: administrators can see every student's attendance.
 
-**Only some people may sign in.** Usually everyone with a campus account in
+**Only some people may sign in.** Usually everyone with an institutional account in
 your domains is fine, since people only see sections they teach or are on the
 roster for. To narrow it anyway:
 
@@ -487,21 +487,21 @@ any, restart Hicsum.
 | Setting | What it does | Example |
 |---|---|---|
 | `SSO_PROTOCOL` | Turns SSO on: `saml` or `oidc`. Empty or missing means off. | `saml` |
-| `SSO_BUTTON_LABEL` | Text on the sign-in button. | `Sign in with your campus account` |
+| `SSO_BUTTON_LABEL` | Text on the sign-in button. | `Sign in with your institutional account` |
 | `SSO_ALLOWED_EMAIL_DOMAINS` | Only these email domains may sign in (subdomains included). **Always set this**, and include the student domain. | `example.edu` |
 | `SSO_ALLOWED_GROUPS` | If set, only people with one of these group/affiliation values may sign in. | `faculty,staff,student` |
 | `SSO_ADMIN_GROUPS` | People with one of these values become administrators; others lose it at their next sign-in. | `hicsum-admins` |
 | `SSO_AUTO_CREATE_USERS` | Create accounts for people who match no existing account (most students). Default `true`. | `false` |
 | `SSO_ALLOW_ANY_DOMAIN` | Start even though `SSO_ALLOWED_EMAIL_DOMAINS` is empty, letting every email domain in. Default `false`. | `true` |
 | `SSO_LINK_SUPERUSERS` | Let SSO sign in to a superuser account with the same email. Default `false`. | `true` |
-| `SSO_LINK_STAFF_BY_EMAIL` | Let a first SSO sign-in connect to an administrator (staff) account with the same email. Default `false`; see [Administrator accounts and campus sign-in](#administrator-accounts-and-campus-sign-in). | `true` |
+| `SSO_LINK_STAFF_BY_EMAIL` | Let a first SSO sign-in connect to an administrator (staff) account with the same email. Default `false`; see [Administrator accounts and single sign-on](#administrator-accounts-and-single-sign-on). | `true` |
 | `LOCAL_LOGIN` | `everyone` (default) or `admins-only` (passwords for superusers only). `admins-only` needs SSO on. | `admins-only` |
 
 ### SAML
 
 | Setting | What it does |
 |---|---|
-| `SSO_SAML_IDP_ENTITY_ID` | **Required.** The campus sign-in service's entity ID. |
+| `SSO_SAML_IDP_ENTITY_ID` | **Required.** The sign-in service's entity ID. |
 | `SSO_SAML_IDP_METADATA_URL` | Where to read its metadata (re-read every 4 hours, so certificate changes are picked up). |
 | `SSO_SAML_IDP_SSO_URL` | Instead of a metadata URL: its single sign-on URL (HTTP-Redirect binding)... |
 | `SSO_SAML_IDP_CERT` or `SSO_SAML_IDP_CERT_FILE` | ...and its signing certificate (the text, or a path to a file with it). |
@@ -534,7 +534,7 @@ these if your identity team uses a name not in the defaults.
 | `SSO_ATTR_FIRST_NAME` | First name | `given_name`, `givenName`, `firstName`, `urn:oid:2.5.4.42`, `.../claims/givenname` |
 | `SSO_ATTR_LAST_NAME` | Last name | `family_name`, `sn`, `surname`, `lastName`, `urn:oid:2.5.4.4`, `.../claims/surname` |
 | `SSO_ATTR_FULL_NAME` | Name, if first/last are missing | `name`, `displayName`, `urn:oid:2.16.840.1.113730.3.1.241` |
-| `SSO_ATTR_STUDENT_ID` | Matching a student to the roster's `campus_id` | `student_id`, `studentID`, `studentNumber`, `employeeNumber`, `urn:oid:2.16.840.1.113730.3.1.3`. Set it to your campus's name to be sure the right value is used. |
+| `SSO_ATTR_STUDENT_ID` | Matching a student to the roster's `campus_id` | `student_id`, `studentID`, `studentNumber`, `employeeNumber`, `urn:oid:2.16.840.1.113730.3.1.3`. Set it to your institution's attribute name to be sure the right value is used. |
 | `SSO_ATTR_GROUPS` | `SSO_ALLOWED_GROUPS`, `SSO_ADMIN_GROUPS` | `groups`, `roles`, `memberOf`, `eduPersonAffiliation`, `eduPersonScopedAffiliation`, `eduPersonEntitlement` (and their `urn:oid` names), Microsoft `.../claims/groups` and `.../claims/role` |
 | `SSO_ATTR_UID` | (SAML) recognizing a returning person | `sub`, `subject-id`, `eduPersonPrincipalName`, Entra `objectidentifier`, `oid`. Falls back to the NameID; ask for a **persistent** NameID. Email is not used. |
 
@@ -556,8 +556,8 @@ These use `https://` only if Hicsum knows it's behind HTTPS: the installers'
 
 ## Troubleshooting
 
-When campus sign-in is refused, Hicsum shows a page saying why, and writes a
-line starting with `Campus sign-in refused` or `Campus sign-in failed` to its
+When single sign-on is refused, Hicsum shows a page saying why, and writes a
+line starting with `Single sign-on refused` or `Single sign-on failed` to its
 log. To see the log on a Docker server:
 
 ```sh
@@ -569,22 +569,22 @@ sudo ./hicsum.sh logs
 
 | What you see | What to do |
 |---|---|
-| No campus button on the sign-in page | `SSO_PROTOCOL` isn't set, or Hicsum wasn't restarted. |
+| No single sign-on button on the sign-in page | `SSO_PROTOCOL` isn't set, or Hicsum wasn't restarted. |
 | `RuntimeError: SSO_PROTOCOL=... needs ...` when starting | A required setting is missing. The message names it. |
 | `ImproperlyConfigured: ... SSO_ALLOWED_EMAIL_DOMAINS is empty` when starting | Set `SSO_ALLOWED_EMAIL_DOMAINS` to your email domains (or `SSO_ALLOW_ANY_DOMAIN=true`). |
-| The campus page says the redirect URI or reply URL doesn't match | The address registered with your identity team must match exactly, including `https://`, `/sso/...` and the trailing `/`. Send them the table above again. If Hicsum shows `http://` addresses, set `DJANGO_BEHIND_HTTPS_PROXY=true`. |
-| "Campus sign-in did not send your email address" | Ask your identity team to release the email attribute/claim, for students too. If they send it under an unusual name, set `SSO_ATTR_EMAIL`. |
+| The sign-in service says the redirect URI or reply URL doesn't match | The address registered with your identity team must match exactly, including `https://`, `/sso/...` and the trailing `/`. Send them the table above again. If Hicsum shows `http://` addresses, set `DJANGO_BEHIND_HTTPS_PROXY=true`. |
+| "Single sign-on did not send your email address" | Ask your identity team to release the email attribute/claim, for students too. If they send it under an unusual name, set `SSO_ATTR_EMAIL`. |
 | "Your email address isn't verified" | OpenID Connect sent `email_verified=false` (or didn't send it, with `SSO_OIDC_REQUIRE_EMAIL_VERIFIED=true`). Ask your identity team. |
 | "This email address can't sign in here" | The email's domain isn't in `SSO_ALLOWED_EMAIL_DOMAINS`. Students often have a different domain; add it. |
 | "Your account isn't allowed to sign in here" | The person has none of the `SSO_ALLOWED_GROUPS` values. Check what your identity team sends, and that students are included. |
-| "This is an administrator account" | The email belongs to an administrator or superuser account, which campus sign-in doesn't connect to on its own. See [Administrator accounts and campus sign-in](#administrator-accounts-and-campus-sign-in). |
+| "This is an administrator account" | The email belongs to an administrator or superuser account, which single sign-on doesn't connect to on its own. See [Administrator accounts and single sign-on](#administrator-accounts-and-single-sign-on). |
 | "This account is turned off" | The account's **Active** box is unticked in **Admin, Users**. |
 | "No account for you yet" | `SSO_AUTO_CREATE_USERS=false` and the person has no account. |
-| A student signs in but sees "We couldn't find you on a class roster" | Their roster email differs from their campus email, and no student ID matched. Fix the roster email, or set `SSO_ATTR_STUDENT_ID` ([above](#how-people-are-matched-to-their-classes)). If two roster entries share the email or ID, neither is linked; fix the duplicate. |
-| An instructor signs in but sees no sections | They aren't listed as staff for any section with the email their campus sign-in sends. Fix the email in `staff.csv` and upload it again. If they already got a new, separate account, add that account as the section's staff instead. |
-| "Campus sign-in didn't finish", log says `not signed` | Your service doesn't sign the assertion. Ask it to (preferred), or set `SSO_SAML_WANT_ASSERTION_SIGNED=false` and `SSO_SAML_WANT_MESSAGE_SIGNED=true`. |
-| "Campus sign-in didn't finish", log mentions `audience` or `destination` | The entity ID or ACS URL registered with your identity team doesn't match Hicsum's metadata. Send them the metadata URL again. |
-| "Campus sign-in didn't finish", log mentions `certificate` or `signature validation failed` | The IdP certificate changed. With a metadata URL, restart Hicsum to re-read it now. With `SSO_SAML_IDP_CERT_FILE`, replace the file with the new certificate. |
+| A student signs in but sees "We couldn't find you on a class roster" | Their roster email differs from their institutional email, and no student ID matched. Fix the roster email, or set `SSO_ATTR_STUDENT_ID` ([above](#how-people-are-matched-to-their-classes)). If two roster entries share the email or ID, neither is linked; fix the duplicate. |
+| An instructor signs in but sees no sections | They aren't listed as staff for any section with the email their single sign-on sends. Fix the email in `staff.csv` and upload it again. If they already got a new, separate account, add that account as the section's staff instead. |
+| "Single sign-on didn't finish", log says `not signed` | Your service doesn't sign the assertion. Ask it to (preferred), or set `SSO_SAML_WANT_ASSERTION_SIGNED=false` and `SSO_SAML_WANT_MESSAGE_SIGNED=true`. |
+| "Single sign-on didn't finish", log mentions `audience` or `destination` | The entity ID or ACS URL registered with your identity team doesn't match Hicsum's metadata. Send them the metadata URL again. |
+| "Single sign-on didn't finish", log mentions `certificate` or `signature validation failed` | The IdP certificate changed. With a metadata URL, restart Hicsum to re-read it now. With `SSO_SAML_IDP_CERT_FILE`, replace the file with the new certificate. |
 | Students sign in on their phone but end up back at the sign-in page | The phone's browser is blocking cookies, or the address they opened differs from `HICSUM_SITE_URL` (for example `http://` instead of `https://`). Check that the check-in QR code uses your real `https://` address. |
 
 ---
@@ -593,7 +593,7 @@ sudo ./hicsum.sh logs
 
 You can try both kinds of SSO on your own computer with
 [Keycloak](https://www.keycloak.org/), a free sign-in server, without touching
-any real campus system.
+any real institutional system.
 
 1. Start Keycloak (needs Docker):
 
@@ -655,9 +655,9 @@ in `hicsum/sso.py`. This part of Hicsum is adapted from
   matching an instructor by email, refusing other domains, unverified emails
   and administrator accounts, `SSO_AUTO_CREATE_USERS=false`, administrator
   groups, and `LOCAL_LOGIN=admins-only` refusing passwords for everyone but
-  superusers. These tests stand in for the campus sign-in service; they don't
+  superusers. These tests stand in for the sign-in service; they don't
   talk to a real one.
-- **Not yet tested:** a sign-in against a real campus identity provider, or
+- **Not yet tested:** a sign-in against a real identity provider, or
   against Keycloak as described above. Until someone does, treat SSO as
   needing a careful trial on a test server before go-live. If you try it,
   please tell us what worked ([SUPPORT.md](../SUPPORT.md)).

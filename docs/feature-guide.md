@@ -2,7 +2,7 @@
 
 This guide walks through everything Hicsum does, one role at a time:
 instructors, students and administrators. Every screenshot comes from
-**Example State University**, a fictional campus with made-up people and
+**Example University**, a fictional institution with made-up people and
 courses (the demo data from `load_demo`). Technical words are explained in the
 [glossary](glossary.md).
 
@@ -26,14 +26,14 @@ every option in depth, see the [Administration reference](admin-reference.md).
 - **Instructors** take attendance on a computer or phone with one tap per
   student, or let students check themselves in with a code on the projector.
   Using Hicsum is each instructor's choice.
-- **Students** sign in with their campus account, type or scan the code, and
+- **Students** sign in with their institutional account, type or scan the code, and
   (if allowed) see their own record.
 - **Administrators** set Hicsum up, see every section, and get a term-wide
   last-date-attended report.
 - Hicsum reports attendance; it never changes grades by itself. Instructors
   who want an attendance score in the LMS gradebook download a file.
 
-Sign-in uses your campus account (see [Single sign-on](single-sign-on.md)):
+Sign-in uses your institutional account (see [Single sign-on](single-sign-on.md)):
 
 ![The sign-in page with a username and password form.](screenshots/sign-in.png)
 
@@ -92,7 +92,7 @@ Under **Check-in safeguards** in Settings, instructors can turn on any of:
   them (one at a time, or all at once).
 - **One check-in per phone or computer**: a browser that checked in one
   student can't check in another for the same meeting.
-- **Check location** (only if your campus allows it): check-ins from too far
+- **Check location** (only if your institution allows it): check-ins from too far
   away wait for you to confirm. Only pass or fail is kept, never where the
   student was.
 
@@ -115,7 +115,7 @@ a student more minutes to check in; the reason is never recorded.
 The report shows each student's percentage, counts of Present, Late, Absent
 and Excused, last date attended, and every mark. Download everything as a
 spreadsheet, or a gradebook file for your LMS (see [LMS and LTI](lms-lti.md)).
-Every download is named with "FERPA" and recorded in the audit trail.
+Every download is marked "CONFIDENTIAL" in its file name and recorded in the audit trail.
 
 ![The attendance report: one row per student with percentage, counts, last attended date and a mark for each meeting.](screenshots/report.png)
 
@@ -124,13 +124,13 @@ Every download is named with "FERPA" and recorded in the audit trail.
 Each section has its own settings: student check-in, when a check-in counts
 as late and how much a late counts, the optional safeguards, whether students
 see their own record, optional absence alert emails, and the gradebook item
-name. Options your campus hasn't allowed don't appear.
+name. Options your institution hasn't allowed don't appear.
 
 ![The section settings page, grouped into Check-in, Check-in safeguards, Students, Absence alert emails and Gradebook.](screenshots/settings.png)
 
 ### Absence alert emails (optional)
 
-If your campus allows them, an instructor can choose to email a student (and
+If your institution allows them, an instructor can choose to email a student (and
 optionally their advisor) after a number of absences. Alerts go out
 overnight, once per student; the section page lists who is due tonight, so a
 wrong mark can be fixed before anything is sent. Excused absences don't count.
@@ -141,7 +141,7 @@ wrong mark can be fixed before anything is sent. Excused absences don't count.
 
 ### Checking in
 
-Students scan the QR code or open the web address, sign in with their campus
+Students scan the QR code or open the web address, sign in with their institution
 account, and type the code.
 
 <img src="screenshots/student-checkin.png" width="300" alt="The student check-in page on a phone: one field for the code on the screen and a Check in button."> <img src="screenshots/student-checked-in.png" width="300" alt="The confirmation on a phone: You're checked in, with the class and time.">
@@ -151,7 +151,7 @@ mark them present. See the [student guide](student-guide.md).
 
 ### My attendance
 
-Unless the campus or the instructor turns it off, students see their own
+Unless the institution or the instructor turns it off, students see their own
 marks and totals for each class, and nobody else's.
 
 <img src="screenshots/student-record.png" width="300" alt="My attendance on a phone: a card per class with counts of Present, Late, Absent and Excused and the percentage attended.">
@@ -194,10 +194,10 @@ See the [accessibility conformance report (draft)](accessibility.md).
 
 ## Feature summary
 
-| Feature | Who | On by default? | Campus setting |
+| Feature | Who | On by default? | Site setting |
 |---|---|---|---|
 | One-tap attendance grid, computer and phone | Instructors, TAs | Yes | |
-| Student check-in with rotating code and QR | Instructors, students | Each instructor turns it on | Needs campus sign-in |
+| Student check-in with rotating code and QR | Instructors, students | Each instructor turns it on | Needs single sign-on |
 | Confirm each check-in | Instructors | No | |
 | One check-in per phone or computer | Instructors | No | |
 | Location check | Instructors | No | `CHECKIN_LOCATION_ALLOWED` |
@@ -220,7 +220,7 @@ See the [accessibility conformance report (draft)](accessibility.md).
 
 The screenshots come from the same browser checks CI runs. With a demo site
 running (`python manage.py load_demo --yes --password PASSWORD`, with
-`HICSUM_INSTITUTION_NAME="Example State University"`,
+`HICSUM_INSTITUTION_NAME="Example University"`,
 `CHECKIN_LOCATION_ALLOWED=true` and `ABSENCE_EMAILS=true`):
 
 ```sh

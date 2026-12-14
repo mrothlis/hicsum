@@ -1,6 +1,6 @@
 # Instructor quick start
 
-1. **Sign in** with your campus account. *My sections* lists your classes.
+1. **Sign in** with your institutional account. *My sections* lists your classes.
 2. **Check your roster.** *Roster* shows who's enrolled. If your class is
    empty or out of date, upload a grades export from your LMS (with Org Defined
    ID and names) and check the changes before saving.
@@ -22,11 +22,11 @@
      also confirms it.
    - *One check-in per phone or computer*: a phone that checked in one student
      can't check in another for the same class.
-   - *Check location* (if your campus allows it): stand in your classroom and
+   - *Check location* (if your institution allows it): stand in your classroom and
      press *Use my current location*, then save. Check-ins from too far away,
      or from students who don't share their location, wait for you to confirm.
    None of these is foolproof; spot-checks still help.
-7. **Absence alert emails** (if your campus allows them). In *Settings*, set
+7. **Absence alert emails** (if your institution allows them). In *Settings*, set
    *Email an alert after this many absences* and choose the student, their
    advisor, or both. Alerts go out overnight, once per student; your section
    page lists who is due tonight and who has been emailed. Fix any wrong marks
@@ -41,5 +41,5 @@
    Import* in Brightspace (other LMSs: see [LMS and LTI](lms-lti.md)).
 
 Notes: keep notes short and factual, never health or accommodation details.
-Downloads contain student records protected by FERPA: store them only where
+Downloads contain confidential student records: store them only where
 your institution allows, and delete them when you're done.

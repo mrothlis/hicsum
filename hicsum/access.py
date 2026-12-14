@@ -1,6 +1,6 @@
 """Who may see which section.
 
-Attendance is a FERPA education record, so a person sees only the sections
+Attendance is a confidential student record, so a person sees only the sections
 they teach or were added to. Administrators (staff accounts) can see every
 section, and each time they open one that isn't theirs it is logged.
 """

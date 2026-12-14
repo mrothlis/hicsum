@@ -1,14 +1,14 @@
 # Administration reference
 
-For campus IT and the people who run Hicsum. Step-by-step instructions are in
+For IT staff and the people who run Hicsum. Step-by-step instructions are in
 the [install guides](INSTALL.md) and [Set up Hicsum for your
-campus](install/set-up.md); this page explains how the pieces fit and lists
+institution](install/set-up.md); this page explains how the pieces fit and lists
 every setting and command.
 
 ## Contents
 
 - [How the pieces fit](#how-the-pieces-fit)
-- [Plan a campus install](#plan-a-campus-install)
+- [Plan an institution install](#plan-an-institution-install)
 - [Install options for IT staff](#install-options-for-it-staff)
   - [Your own container platform](#your-own-container-platform)
   - [Your own HTTPS proxy](#your-own-https-proxy)
@@ -34,16 +34,16 @@ as an ordinary Linux service or under Windows IIS.
 | Database | Everything: terms, sections, rosters, attendance marks, notes, the audit trail | PostgreSQL (included with Docker), Microsoft SQL Server or MySQL/MariaDB; SQLite for trials only. See [Databases](install/databases.md). |
 | HTTPS proxy | TLS in front of the app | Caddy (included), nginx, IIS, Apache, or a cloud load balancer |
 | Nightly job | Roster files, absence alert emails, clean-up, the retention purge | `run_nightly`, run by the Docker `jobs` container or your scheduler |
-| Campus sign-in (optional, needed for student check-in) | Signs everyone in with their campus account | A SAML 2.0 or OpenID Connect registration from your identity team ([Single sign-on](single-sign-on.md)) |
+| Single sign-on (optional, needed for student check-in) | Signs everyone in with their institutional account | A SAML 2.0 or OpenID Connect registration from your identity team ([Single sign-on](single-sign-on.md)) |
 | Roster files (optional) | Terms, sections, enrollments and staff, each night | CSV exports from your registrar or SIS ([Rosters](rosters.md)) |
 | Mail server (optional) | Absence alert emails | An SMTP relay from your mail team |
 
 Hicsum never writes to your SIS or LMS. It stores attendance, which is part of
-each student's education record under FERPA: see [Security](security.md).
+each student's confidential record: see [Security](security.md).
 There is no file storage to manage apart from the optional roster folder:
 everything else is in the database.
 
-## Plan a campus install
+## Plan an institution install
 
 Bring this table to your IT department. Each row is a setting, not a code
 change.
@@ -53,7 +53,7 @@ change.
 | Hosting | A Linux VM, a Windows Server with IIS, or a container platform | [Choose your setup](INSTALL.md) |
 | Database | PostgreSQL (included with the Docker setup), or a database and login from IT | `DATABASE_URL` |
 | Web address | A hostname such as `attendance.example.edu`, reachable from students' phones, and a TLS certificate | `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `HICSUM_SITE_URL`, `DJANGO_BEHIND_HTTPS_PROXY` |
-| Sign-in | Campus SSO (SAML 2.0 or OpenID Connect) for students and instructors; a local break-glass administrator | `SSO_*`, `LOCAL_LOGIN` ([Single sign-on](single-sign-on.md)) |
+| Sign-in | Single sign-on (SAML 2.0 or OpenID Connect) for students and instructors; a local break-glass administrator | `SSO_*`, `LOCAL_LOGIN` ([Single sign-on](single-sign-on.md)) |
 | Rosters | Nightly CSV files from the registrar, or instructors upload their own | `ROSTER_CSV_DIR` ([Rosters](rosters.md)) |
 | Records | How long to keep a term's records; whether students see their own; notes | `RETENTION_DAYS_AFTER_TERM`, `STUDENT_SELF_VIEW`, `HICSUM_NOTES_ENABLED` |
 | Optional features | Location check; absence alert emails to students and advisors | `CHECKIN_LOCATION_ALLOWED`, `ABSENCE_EMAILS`, `ABSENCE_EMAILS_TO_ADVISORS` |
@@ -65,7 +65,7 @@ change.
 busiest moment is the minute after an instructor opens check-in, when a whole
 class signs in and checks in at once. As a rough starting point (not a
 benchmark), a VM with 2 vCPU and 4 GB of memory should run the app and
-PostgreSQL for a campus pilot. If many large lecture sections open check-in at
+PostgreSQL for a pilot. If many large lecture sections open check-in at
 the same time, add workers (`WEB_CONCURRENCY`) or copies of the app; the
 project hasn't load-tested it yet.
 
@@ -134,7 +134,7 @@ server {
 With `DJANGO_BEHIND_HTTPS_PROXY=true`, Hicsum trusts that header, marks its
 cookies secure and produces `https://` links. Only set it when a proxy you
 control is the only way in, since anyone who can reach the app directly could
-send the header. Phones and campus sign-in need HTTPS; don't run a real
+send the header. Phones and single sign-on need HTTPS; don't run a real
 install on plain `http://`.
 
 ---
@@ -154,7 +154,7 @@ lists the common ones with comments. A change takes effect after a restart.
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | none | The same address with `https://`. |
 | `HICSUM_SITE_URL` | none | The full address students use, such as `https://attendance.example.edu`. The check-in QR code points here. |
 | `DATABASE_URL` | SQLite file (trials only) | Where the database is, such as `postgres://hicsum:password@db.example.edu:5432/hicsum`. See [Databases](install/databases.md). |
-| `TIME_ZONE` | `America/New_York` | Your campus time zone. Class times, check-in windows and `NIGHTLY_AT` use it. |
+| `TIME_ZONE` | `America/New_York` | Your institution's time zone. Class times, check-in windows and `NIGHTLY_AT` use it. |
 
 ### HTTPS and browser security
 
@@ -177,7 +177,7 @@ lists the common ones with comments. A change takes effect after a restart.
 | `LOGIN_MAX_FAILURES` | `10` | Wrong passwords for one username before a pause. `0` turns the pause off. Applies to the sign-in page and the Admin sign-in page. |
 | `LOGIN_LOCKOUT_MINUTES` | `15` | How long the pause lasts. |
 
-### Campus single sign-on
+### Single sign-on
 
 `SSO_PROTOCOL`, `SSO_ALLOWED_EMAIL_DOMAINS`, `SSO_ATTR_STUDENT_ID`,
 `SSO_ADMIN_GROUPS`, `LOCAL_LOGIN` and about 25 others: all are explained in
@@ -189,7 +189,7 @@ lists the common ones with comments. A change takes effect after a restart.
 |---|---|---|
 | `HICSUM_SITE_NAME` | `Hicsum` | Name in the page header and browser tab, such as `Attendance`. |
 | `HICSUM_INSTITUTION_NAME` | empty | Shown on printed reports. |
-| `HICSUM_LMS_NAME` | `Brightspace` | What instructors call your LMS (for example `CougarVIEW`), used in roster and gradebook help text. |
+| `HICSUM_LMS_NAME` | `Brightspace` | What instructors call your LMS (for example a local name for Brightspace), used in roster and gradebook help text. |
 | `THEME_DIR` | none | A folder of template overrides ([Your own look](#your-own-look)). |
 
 ### Check-in
@@ -308,7 +308,7 @@ If one step fails (for example a roster file is malformed), the log says
 
 | Role | Can do | How someone gets it |
 |---|---|---|
-| Student | Check in; see their own record if allowed | Campus sign-in, matched to a roster entry by email or student ID |
+| Student | Check in; see their own record if allowed | Single sign-on, matched to a roster entry by email or student ID |
 | Teaching assistant | Take attendance in their sections; export only if **Can export** is ticked | `staff.csv`, or **Admin, Sections**, section staff |
 | Instructor | Everything in their own sections | `staff.csv`, or **Admin, Sections**, section staff |
 | Administrator (**Staff status**) | Every section, the **Last attended** report, and **Admin** | **Admin, Users**, or `SSO_ADMIN_GROUPS` |
@@ -320,7 +320,7 @@ Every change to marks, rosters, settings and roles is in the audit trail
 
 ## Your own look
 
-`HICSUM_SITE_NAME` and `HICSUM_INSTITUTION_NAME` cover most campuses. For
+`HICSUM_SITE_NAME` and `HICSUM_INSTITUTION_NAME` cover most institutions. For
 deeper changes, any page template can be replaced without changing the code.
 Set `THEME_DIR` to a folder and put copies of the templates you want to change
 in it, at the same relative path. For example, to change the header and
@@ -363,7 +363,7 @@ your own certificate.
   ([step 7](install/linux-service.md)).
 - **Windows and the cloud:** your database's own backups; each guide says how.
 
-Backups hold student education records. Encrypt them
+Backups hold confidential student records. Encrypt them
 (`BACKUP_PASSPHRASE_FILE`, or encrypted storage), limit who can read them,
 keep a copy off the server, and test a restore. See
 [Security: backups](security.md#backups).
@@ -383,7 +383,7 @@ security fixes into 2028.
   check at it.
 - The app writes its log and the audit trail to standard output (Docker,
   systemd); on Windows it is in `C:\Hicsum\logs`. `LOG_FORMAT=json` suits a log system. Ask
-  your security office whether these logs should go to the campus log system.
+  your security office whether these logs should go to the central log system.
 - On Docker, `sudo ./hicsum.sh check` reports problems it can find: the
   database, HTTPS, the jobs container, missing administrators or terms,
   alert emails without a mail server, and more.
@@ -393,7 +393,7 @@ security fixes into 2028.
 ## Security and privacy checklist
 
 - [ ] HTTPS everywhere, with HSTS once stable.
-- [ ] Campus sign-in on, `SSO_ALLOWED_EMAIL_DOMAINS` set, and
+- [ ] Single sign-on turned on, `SSO_ALLOWED_EMAIL_DOMAINS` set, and
       `LOCAL_LOGIN=admins-only`.
 - [ ] One break-glass superuser with a strong password in an approved
       password manager; no shared accounts.
@@ -407,6 +407,6 @@ security fixes into 2028.
 - [ ] Logs kept as long as your security office requires.
 - [ ] Server and Hicsum updates applied promptly.
 
-The full picture, including FERPA, the audit trail and a HECVAT-style
-summary, is in [Security, privacy and FERPA](security.md). The go-live
-checklist is in [Set up Hicsum for your campus](install/set-up.md#go-live-checklist).
+The full picture, including privacy law, the audit trail and a security
+review summary, is in [Security and privacy](security.md). The go-live
+checklist is in [Set up Hicsum for your institution](install/set-up.md#go-live-checklist).

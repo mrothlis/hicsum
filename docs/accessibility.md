@@ -59,7 +59,7 @@ report.
 | 2.1.1 Keyboard | Needs manual check | All controls are native links, buttons, radio buttons and form fields; a full keyboard-only pass is pending |
 | 2.1.2 No Keyboard Trap | Needs manual check | No custom widgets that capture focus |
 | 2.1.4 Character Key Shortcuts | Supports | No single-key shortcuts |
-| 2.2.1 Timing Adjustable | Supports (needs review) | Check-in is time-limited on purpose: the code changes every 30 seconds (the current and previous code are accepted) and check-in closes after 20 minutes. This is the point of the activity (essential exception). Alternatives: per-student extra check-in time, and the instructor can mark anyone by hand. Sign-in lasts 24 hours without activity by default; a campus that sets `DJANGO_SESSION_HOURS` below 20 should note this criterion is then affected |
+| 2.2.1 Timing Adjustable | Supports (needs review) | Check-in is time-limited on purpose: the code changes every 30 seconds (the current and previous code are accepted) and check-in closes after 20 minutes. This is the point of the activity (essential exception). Alternatives: per-student extra check-in time, and the instructor can mark anyone by hand. Sign-in lasts 24 hours without activity by default; an institution that sets `DJANGO_SESSION_HOURS` below 20 should note this criterion is then affected |
 | 2.2.2 Pause, Stop, Hide | Supports (needs review) | The projector page updates the code and check-in count while check-in is open; this is essential to the activity and it stops when check-in closes. The code is not announced repeatedly (`aria-live="off"`). Nothing else moves or updates by itself |
 | 2.3.1 Three Flashes or Below Threshold | Supports | No flashing content |
 | 2.4.1 Bypass Blocks | Supports | "Skip to main content" link and landmarks |
@@ -86,7 +86,7 @@ report.
 | 1.2.5 Audio Description (Prerecorded) | Not applicable | |
 | 1.3.4 Orientation | Supports | Works in portrait and landscape |
 | 1.3.5 Identify Input Purpose | Supports | The sign-in fields have `autocomplete` (username, current-password). Other fields don't collect personal information about the user |
-| 1.4.3 Contrast (Minimum) | Supports (needs manual check) | Automated contrast checks pass on every checked page. A campus theme (`THEME_DIR`) must keep 4.5:1 |
+| 1.4.3 Contrast (Minimum) | Supports (needs manual check) | Automated contrast checks pass on every checked page. A custom theme (`THEME_DIR`) must keep 4.5:1 |
 | 1.4.4 Resize Text | Needs manual check | Sizes are in relative units; 200% zoom not yet checked on every page |
 | 1.4.5 Images of Text | Supports | No images of text; the code on the projector is real text |
 | 1.4.10 Reflow | Supports (needs manual check) | Designed for 320-pixel-wide screens; the student pages and the attendance grid are checked automatically at phone width. Wide reports scroll inside their own region, as data tables may |

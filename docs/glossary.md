@@ -14,7 +14,7 @@ in the browser. Instructors never need it.
 
 A record of who did what and when: marks saved or changed, rosters imported,
 check-ins opened and confirmed, section settings changed, report views and
-downloads, and accounts and roles changed by campus sign-in. Hicsum keeps
+downloads, and accounts and roles changed by single sign-on. Hicsum keeps
 one in its database (**Admin, Audit events**), where nobody can edit or
 delete entries, and also writes it to its log. See [security.md](security.md).
 
@@ -27,7 +27,7 @@ restore an encrypted backup.
 ## Break-glass account
 
 A local administrator account with a strong password, kept for emergencies:
-it still works if [campus sign-in](#sso) is down or misconfigured. Store its
+it still works if [single sign-on](#sso) is down or misconfigured. Store its
 password in a password manager your institution approves. In Hicsum it is a
 [superuser](#superuser).
 
@@ -76,8 +76,9 @@ update together with one command.
 ## Education record
 
 Under [FERPA](#ferpa), a record directly related to a student and kept by the
-institution. Attendance marks, notes on marks, and reports and downloads
-from Hicsum are education records.
+institution. In the United States, attendance marks, notes on marks, and
+reports and downloads from Hicsum are education records. Other countries use
+other terms, such as personal data under the [GDPR](#gdpr).
 
 ## Environment file
 
@@ -95,15 +96,22 @@ reason (for example a medical one) in Hicsum.
 
 The Family Educational Rights and Privacy Act, the United States law that
 protects students' [education records](#education-record). See
-[security.md](security.md) and ask your registrar how it applies at your
-campus.
+[Privacy law](security.md#privacy-law) and ask your registrar or privacy
+office how it applies at your institution.
+
+## GDPR
+
+The General Data Protection Regulation, the European Union law (with a UK
+version, the UK GDPR) that governs personal data, including student records.
+See [Privacy law](security.md#privacy-law) and ask your data protection
+officer how it applies at your institution.
 
 ## HECVAT
 
-The Higher Education Community Vendor Assessment Toolkit, a questionnaire
-many campuses use to review the security of software. Hicsum's
-[security page](security.md#hecvat-style-summary) answers the common
-questions for a self-hosted install.
+The Higher Education Community Vendor Assessment Toolkit, a security
+questionnaire used by many institutions, mainly in the United States. Hicsum's
+[security review summary](security.md#security-review-summary) answers the
+common questions for a self-hosted install.
 
 ## HSTS
 
@@ -116,11 +124,11 @@ connection.
 HTTPS is the secure version of a web connection, shown by the padlock in the
 browser. It needs a TLS certificate, a small file that proves the server
 really is `attendance.example.edu`. The Docker install can get one for free
-from Let's Encrypt, or use one your campus provides.
+from Let's Encrypt, or use one your institution provides.
 
 ## IdP (identity provider)
 
-Your campus sign-in service, such as Shibboleth, Microsoft Entra ID, ADFS,
+Your sign-in service, such as Shibboleth, Microsoft Entra ID, ADFS,
 Okta or Google. It checks people's passwords, so Hicsum never sees them.
 
 ## Last date attended
@@ -154,7 +162,7 @@ Hicsum. Migrations run automatically when Hicsum starts.
 
 ## OIDC (OpenID Connect)
 
-One of the two common ways an application connects to campus sign-in. The
+One of the two common ways an application connects to single sign-on. The
 other is [SAML](#saml). See [Single sign-on](single-sign-on.md).
 
 ## Org Defined ID
@@ -167,6 +175,13 @@ gradebook files.
 
 The square barcode on the projector page. Scanning it with a phone camera
 opens Hicsum's check-in page with the [code](#check-in-code) already filled in.
+
+## Registrar
+
+The office that keeps official student records, including enrollments and
+class rosters. Its name varies (registry, student records office, academic
+administration); these guides say "registrar" for whichever office holds
+that responsibility at your institution.
 
 ## Reverse proxy
 
@@ -183,7 +198,7 @@ past marks are kept.
 ## SAML
 
 Security Assertion Markup Language: the older and very common way an
-application connects to campus sign-in (Shibboleth, InCommon, ADFS and
+application connects to single sign-on (Shibboleth, InCommon, ADFS and
 others). See [Single sign-on](single-sign-on.md).
 
 ## Section
@@ -200,12 +215,12 @@ registrar can export nightly [CSV files](#csv-file) for it.
 
 ## SMTP relay
 
-Your campus mail server's door for applications that send email. Hicsum uses
+Your institution mail server's door for applications that send email. Hicsum uses
 one only for the optional absence alert emails.
 
 ## SSO
 
-Single sign-on: signing in with the same campus account used for email and
+Single sign-on: signing in with the same institutional account used for email and
 the LMS. Students need it to check in themselves. See
 [Single sign-on](single-sign-on.md).
 
@@ -221,8 +236,8 @@ The short code your [SIS](#sis) uses for a term, such as `202702` or
 
 ## Virtual machine (VM)
 
-A server that runs as software on shared hardware, on campus or in a cloud.
-For most campuses, "ask IT for an Ubuntu Server 24.04 virtual machine" is
+A server that runs as software on shared hardware, in your own data center or in a cloud.
+For most institutions, "ask IT for an Ubuntu Server 24.04 virtual machine" is
 the first step of installing Hicsum.
 
 ## VPAT and ACR
@@ -235,6 +250,8 @@ Accessibility Conformance Report (ACR). Hicsum's draft is in
 ## WCAG 2.1 AA
 
 The Web Content Accessibility Guidelines, version 2.1, level AA: the
-accessibility standard most colleges and public bodies are required to meet.
+accessibility standard most accessibility laws and procurement rules build
+on. For example, the European standard EN 301 549 includes the WCAG 2.1
+level A and AA criteria for web content.
 Hicsum is built to meet it; see the
 [accessibility conformance report (draft)](accessibility.md).

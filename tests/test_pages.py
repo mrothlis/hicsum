@@ -115,6 +115,6 @@ def test_lms_name_is_a_setting(client, section, users):
     from django.test import override_settings
 
     client.force_login(users["instructor"])
-    with override_settings(LMS_NAME="CougarVIEW"):
+    with override_settings(LMS_NAME="MyCourses"):
         page = client.get(f"/sections/{section.pk}/report/").content.decode()
-    assert "For the CougarVIEW gradebook" in page
+    assert "For the MyCourses gradebook" in page

@@ -33,7 +33,7 @@ KIND://LOGIN:PASSWORD@SERVER:PORT/DATABASE-NAME
 > from the Hicsum server's address only. It holds **student education
 > records** (class attendance), so please encrypt it and its backups, and
 > include it in your regular backups. It starts small: roughly one row per
-> student per class meeting, so even a large campus stays well under a few
+> student per class meeting, so even a large institution stays well under a few
 > GB a year.
 
 Keep the database off the public internet: only the Hicsum server should
@@ -62,7 +62,7 @@ DATABASE_URL=mssql://LOGIN:PASSWORD@sqlserver.example.edu:1433/hicsum
 ```
 
 - **Encryption.** Connections are encrypted by default. If your SQL Server
-  uses a certificate your servers don't trust yet (common on campus), either
+  uses a certificate your servers don't trust yet (common on internal networks), either
   ask the database team to install a trusted certificate, or add
   `?extra_params=TrustServerCertificate%3Dyes` to the end of the address.
 - **Azure SQL Database.** The server name looks like

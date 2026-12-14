@@ -1,8 +1,8 @@
-# Set up Hicsum for your campus
+# Set up Hicsum for your institution
 
 Hicsum is installed and running. This guide is the same for every kind of
 install: it turns a blank Hicsum into one your instructors can use. Plan on
-an hour, plus waiting for campus IT if you set up single sign-on or nightly
+an hour, plus waiting for IT staff if you set up single sign-on or nightly
 roster files.
 
 ## Contents
@@ -16,8 +16,8 @@ roster files.
 - [3. Terms and sections](#3-terms-and-sections)
 - [4. Rosters](#4-rosters)
 - [5. Instructors and teaching assistants](#5-instructors-and-teaching-assistants)
-- [6. Campus single sign-on](#6-campus-single-sign-on)
-- [7. Choices your campus makes](#7-choices-your-campus-makes)
+- [6. Single sign-on](#6-single-sign-on)
+- [7. Choices your institution makes](#7-choices-your-institution-makes)
 - [8. Absence alert emails (optional)](#8-absence-alert-emails-optional)
 - [9. The LMS gradebook](#9-the-lms-gradebook)
 - [Go-live checklist](#go-live-checklist)
@@ -50,7 +50,7 @@ Every setting is listed in the
 | Windows Server | `notepad C:\Hicsum\.env` |
 | Azure | [Changing a setting](azure.md#changing-a-setting) |
 | AWS ECS | [Changing a setting](aws.md#changing-a-setting) |
-| Google Cloud Run | [Set it up for your campus](google-cloud.md#7-set-it-up-for-your-campus) |
+| Google Cloud Run | [Set it up for your institution](google-cloud.md#7-set-it-up-for-your-institution) |
 
 A setting takes effect after a restart. On the cloud platforms, saving a
 setting restarts Hicsum for you.
@@ -90,7 +90,7 @@ python manage.py createsuperuser
 ```
 
 Choose a username, your email address and a long password. This is your
-**break-glass account**: keep it even after campus sign-in works, and store its
+**break-glass account**: keep it even after single sign-on works, and store its
 password in a password manager your institution approves.
 
 Sign in at your Hicsum address. Administrators see two extra links at the top:
@@ -102,7 +102,7 @@ Set these two [settings](#changing-a-setting) and [restart](#restarting):
 
 ```sh
 HICSUM_SITE_NAME=Attendance
-HICSUM_INSTITUTION_NAME=Example State University
+HICSUM_INSTITUTION_NAME=Example University
 ```
 
 The site name is shown in the page header and browser tab; the institution
@@ -115,7 +115,7 @@ it; see the [Administration reference](../admin-reference.md#your-own-look).
 Hicsum needs to know the term and the sections that will use it. Choose one:
 
 - **Nightly files from the registrar (recommended once you go beyond a
-  pilot).** Your registrar or campus IT exports `terms.csv`, `sections.csv`,
+  pilot).** Your registrar or IT staff exports `terms.csv`, `sections.csv`,
   `enrollments.csv` and `staff.csv` each night into a folder Hicsum reads.
   The columns are in [Rosters](../rosters.md#administrators-nightly-files-from-the-registrar).
   Set `ROSTER_CSV_DIR` to that folder, restart, and try it now with
@@ -127,7 +127,7 @@ Hicsum needs to know the term and the sections that will use it. Choose one:
   days (`MTWRF` style) and times. The meeting days and dates let instructors
   add all their class meetings with one button.
 
-Faculty use is voluntary. You don't need to load every section on campus,
+Faculty use is voluntary. You don't need to load every section at your institution,
 only the ones whose instructors want to use Hicsum.
 
 ## 4. Rosters
@@ -143,7 +143,7 @@ Students come from one of two places:
   [Rosters](../rosters.md#instructors-upload-a-file).
 
 The student's **email address** (or student ID) is what connects them to
-their campus sign-in, so make sure the roster has the same address campus
+their single sign-on, so make sure the roster has the same address your
 sign-in sends.
 
 ## 5. Instructors and teaching assistants
@@ -151,26 +151,26 @@ sign-in sends.
 An instructor sees only the sections they're listed on.
 
 - **With nightly files**, `staff.csv` lists each section's instructors and TAs
-  by email. Hicsum creates their accounts ahead of time; with campus sign-in
+  by email. Hicsum creates their accounts ahead of time; with single sign-on
   they just sign in.
-- **By hand**, in **Admin, Users**, add the person (with campus sign-in, an
+- **By hand**, in **Admin, Users**, add the person (with single sign-on, an
   account is created the first time they sign in, so you can ask them to sign
   in once first). Then in **Admin, Sections**, open the section and add them
   under **Section staff members** with the role instructor or TA. Tick **Can
   export** for anyone who should download the section's records.
 
-Without campus sign-in, give each instructor a password in **Admin, Users**
+Without single sign-on, give each instructor a password in **Admin, Users**
 and ask them to change it.
 
-## 6. Campus single sign-on
+## 6. Single sign-on
 
-Students need campus sign-in to check in themselves. Follow
+Students need single sign-on to check in themselves. Follow
 **[Single sign-on](../single-sign-on.md)**: it has the request to send your
 identity team, the settings to paste in, how to test, and how to turn off
 passwords for everyone but your break-glass account. Start it early, as the
 identity team's part can take days or weeks.
 
-## 7. Choices your campus makes
+## 7. Choices your institution makes
 
 Each of these is a [setting](#changing-a-setting). The defaults are safe for a
 pilot, but someone should decide them on purpose before go-live. The offices
@@ -180,8 +180,8 @@ that usually decide are listed in
 | Choice | Setting | Default | Who usually decides |
 |---|---|---|---|
 | How long to keep a term's records after it ends | `RETENTION_DAYS_AFTER_TERM` | `0` (keep everything) | Registrar, records management, under your records retention schedule |
-| Students see their own record (each instructor can still turn it off) | `STUDENT_SELF_VIEW` | `true` | Registrar or provost's office |
-| Instructors may write short notes on marks | `HICSUM_NOTES_ENABLED` | `true` | Registrar (notes are part of the education record) |
+| Students see their own record (each instructor can still turn it off) | `STUDENT_SELF_VIEW` | `true` | Registrar or academic leadership |
+| Instructors may write short notes on marks | `HICSUM_NOTES_ENABLED` | `true` | Registrar (notes become part of the student's record) |
 | Instructors may turn on the location check | `CHECKIN_LOCATION_ALLOWED` | `false` | Security and privacy office |
 | Instructors may turn on absence alert emails | `ABSENCE_EMAILS`, `ABSENCE_EMAILS_TO_ADVISORS` | `false` | Registrar, advising |
 | On-screen alert to the instructor after this many absences in a row | `ABSENCE_STREAK_ALERT` | `3` | Faculty or academic affairs |
@@ -193,9 +193,9 @@ longer ago than that. To see what would be deleted first, run
 
 ## 8. Absence alert emails (optional)
 
-If your campus allows them (`ABSENCE_EMAILS=true`), instructors can choose to
+If your institution allows them (`ABSENCE_EMAILS=true`), instructors can choose to
 email a student, and optionally their advisor, after a number of absences.
-Hicsum needs your campus mail server to send them. Ask your mail team for an
+Hicsum needs your institution's mail server to send them. Ask your mail team for an
 SMTP relay and add:
 
 ```sh
@@ -231,10 +231,10 @@ may add a few checks of its own.
 **Approvals**
 
 - [ ] Your institution's reviews are done: security, privacy (attendance is a
-      FERPA education record), accessibility, records retention, and
+      confidential student record), accessibility, records retention, and
       contract or software review. See
       [Offices to involve](../adopting.md#offices-to-involve).
-- [ ] The choices in [step 7](#7-choices-your-campus-makes) were made by the
+- [ ] The choices in [step 7](#7-choices-your-institution-makes) were made by the
       right office, and the settings match.
 
 **The server**
@@ -257,7 +257,7 @@ may add a few checks of its own.
 
 **Sign-in**
 
-- [ ] Campus sign-in works for an instructor and for a student account.
+- [ ] Single sign-on works for an instructor and for a student account.
 - [ ] `SSO_ALLOWED_EMAIL_DOMAINS` includes the student email domain.
 - [ ] `LOCAL_LOGIN=admins-only` is set, and the break-glass account still
       works.

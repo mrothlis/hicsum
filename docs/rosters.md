@@ -8,7 +8,7 @@ or any CSV with a student ID column. Column names are matched loosely
 (`OrgDefinedId`, `Student ID`, `Campus ID`, `Banner ID`...). Rows whose Role
 isn't Student are skipped. You see who will be added, who comes back, and who
 will be marked dropped before anything is saved. An optional *Advisor Email*
-column is kept for absence alert emails, if your campus turns those on. Untick "This file is the
+column is kept for absence alert emails, if your institution turns those on. Untick "This file is the
 whole class" to add students without dropping anyone. Past marks are never
 deleted.
 
@@ -28,9 +28,9 @@ install) reads them. Any file may be missing.
 `enrollments.csv` is treated as the whole class for every section it lists:
 students no longer listed are marked dropped with that day's date. Dates are
 YYYY-MM-DD; times HH:MM or 9:30 AM. Staff are matched to accounts by email,
-which campus sign-in also uses.
+which single sign-on also uses.
 
-A read-only SIS database feed (Banner and others) is planned, as in Syllabrary.
+A read-only feed from a student information system (SIS) database is planned.
 
 These files are optional. Without them, Hicsum knows only the courses whose
 instructors use it, and the administrators' report says that a student's other
