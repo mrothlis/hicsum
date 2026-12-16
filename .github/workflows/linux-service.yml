@@ -48,6 +48,9 @@ jobs:
 
       - name: Install (answers typed in for the four questions)
         run: |
+          # The runner image ships a Microsoft apt repository that sometimes
+          # answers 403, which would fail apt-get update. Hicsum doesn't use it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           printf 'localhost\nlocal\nlater\nUTC\n' | sudo /opt/hicsum/deploy/linux/hicsum-service.sh install
           curl -fsS -H "Host: localhost" http://127.0.0.1:8000/healthz | grep -x ok
           sudo hicsum-manage load_demo --yes --password "ci-only-$RANDOM$RANDOM"
