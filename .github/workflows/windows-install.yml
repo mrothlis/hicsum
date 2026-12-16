@@ -95,7 +95,14 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Python installer exit $($p.ExitCode)" }
           # The runner already has other Pythons; make "py -3" pick this one,
           # as it would on a fresh server.
-          $dir = Get-ChildItem 'C:\Program Files' -Directory -Filter "Python$($minor.Replace('.', ''))" | Select-Object -First 1
+          # The installer is a bootstrapper: its process can exit before the
+          # files have all landed, so wait for the folder to appear.
+          $dir = $null
+          for ($i = 0; $i -lt 30 -and -not $dir; $i++) {
+            $dir = Get-ChildItem 'C:\Program Files' -Directory -Filter "Python$($minor.Replace('.', ''))" | Select-Object -First 1
+            if (-not $dir) { Start-Sleep -Seconds 3 }
+          }
+          if (-not $dir) { throw "Python $minor did not appear under C:\Program Files after the installer finished" }
           "PY_PYTHON3=$minor" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "$($dir.FullName)" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
           & "$($dir.FullName)\python.exe" --version
