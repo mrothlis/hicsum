@@ -248,6 +248,9 @@ jobs:
           sudo sed -i 's/self.check_health(base)/self.report(False, "Sabotaged for CI")/' hicsum/management/commands/smoke_test.py
           sudo git -c user.email=ci@example.invalid -c user.name=CI commit -qam "Break the smoke test (CI only)"
           sudo git -c user.email=ci@example.invalid -c user.name=CI tag v90.0.1-ci
+          # Back onto the good release, as a real server would be, so the Sunday
+          # job sees v90.0.1-ci as a new fix release and installs it.
+          sudo git -c advice.detachedHead=false checkout -q v90.0.0-ci
           sudo ./hicsum.sh update --auto
           # The site must be back on the good release, with its data as it was.
           now=$(sudo git describe --tags)
