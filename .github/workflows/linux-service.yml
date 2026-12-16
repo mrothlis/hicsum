@@ -75,7 +75,13 @@ jobs:
           count_before="$(sudo hicsum-manage shell -c 'from hicsum.models import Mark; print(Mark.objects.count())' | grep -Ex '[0-9]+' | tail -n 1)"
           sudo /opt/hicsum/deploy/linux/hicsum-service.sh update --to v90.0.1-ci < /dev/null
           test "$(sudo git -C /opt/hicsum describe --tags --exact-match)" = v90.0.1-ci
-          curl -fsS -H "Host: localhost" http://127.0.0.1:8000/healthz | grep -x ok
+          # The service was just restarted; give gunicorn a moment to bind.
+          ok=""
+          for _ in $(seq 1 30); do
+            if curl -fsS -H "Host: localhost" http://127.0.0.1:8000/healthz | grep -x ok; then ok=yes; break; fi
+            sleep 1
+          done
+          test -n "$ok"
           count_after="$(sudo hicsum-manage shell -c 'from hicsum.models import Mark; print(Mark.objects.count())' | grep -Ex '[0-9]+' | tail -n 1)"
           test "$count_after" = "$count_before"
 
