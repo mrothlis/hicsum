@@ -142,3 +142,14 @@ body.projector .wrap { max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print { .site-header, .subnav, .sticky-save, .button, form { display: none !important; } }
+
+/* Site check page */
+.check-list .card { border-left: 4px solid var(--border, #ccc); }
+.check-list .check-dot { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; margin-right: 0.45em; background: #888; }
+.check-ok { border-left-color: #2e7d32 !important; }
+.check-ok .check-dot { background: #2e7d32; }
+.check-warn { border-left-color: #b26a00 !important; }
+.check-warn .check-dot { background: #b26a00; }
+.check-fail { border-left-color: #b3261e !important; }
+.check-fail .check-dot { background: #b3261e; }
+.check-info .check-dot { background: #888; }

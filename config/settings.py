@@ -89,6 +89,9 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    # After a password sign-in, asks for the code from an authenticator app
+    # (TWO_FACTOR_REQUIRED, hicsum/two_factor.py).
+    "hicsum.two_factor.TwoFactorMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -281,6 +284,25 @@ LOGGING = {
 # Sign-in throttling for username and password sign-in (hicsum/forms.py).
 LOGIN_MAX_FAILURES = int(os.environ.get("LOGIN_MAX_FAILURES", "10"))
 LOGIN_LOCKOUT_MINUTES = int(os.environ.get("LOGIN_LOCKOUT_MINUTES", "15"))
+
+# Two-factor sign-in for password sign-ins (hicsum/two_factor.py):
+# admins (default), everyone, or off. Single sign-on users keep their
+# institution's MFA instead.
+TWO_FACTOR_REQUIRED = os.environ.get("TWO_FACTOR_REQUIRED", "admins").strip().lower() or "admins"
+if TWO_FACTOR_REQUIRED not in ("admins", "everyone", "off"):
+    raise RuntimeError("TWO_FACTOR_REQUIRED must be admins, everyone or off.")
+
+# --- Site check and health alerts (hicsum/sitecheck.py) ---------------
+# Who gets an email when a check fails. Empty: every superuser with an email.
+ALERT_EMAILS = [a.strip() for a in os.environ.get("ALERT_EMAILS", "").split(",") if a.strip()]
+# A backup heartbeat older than this many hours is a problem. 0 turns the
+# backup checks off (for installs whose backups live elsewhere, e.g. cloud).
+BACKUP_MAX_AGE_HOURS = int(os.environ.get("BACKUP_MAX_AGE_HOURS", "26"))
+# Shown to the Site check page so it can warn when the offsite copy is not set.
+BACKUP_OFFSITE_DEST = os.environ.get("BACKUP_OFFSITE_DEST", "").strip()
+# When the single sign-on client secret (or SAML certificate) expires,
+# as YYYY-MM-DD; the Site check warns 30 days ahead.
+SSO_SECRET_EXPIRES = os.environ.get("SSO_SECRET_EXPIRES", "").strip()
 
 # --- Single sign-on ---------------------------------------------------
 # SSO_PROTOCOL=saml or oidc turns it on; LOCAL_LOGIN=admins-only then limits

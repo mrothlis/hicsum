@@ -43,6 +43,11 @@ Free, open-source class attendance tracking for colleges and universities, run o
   and a file in Brightspace's grade import format for the gradebook. Attendance is reported,
   never turned into a grade penalty automatically.
 - **Students can see their own record**, unless the institution or the instructor turns that off.
+- **Looks after itself.** A Site check page grades the settings and jobs that
+  matter; an hourly health check emails administrators when backups, jobs or
+  single sign-on break; Docker installs back up nightly, prove a backup
+  restores monthly, and install fix releases weekly, undoing any update that
+  fails its checks. Password sign-ins get authenticator-app two-factor.
 - **Built for student privacy.** Only the people who teach a section, and site
   administrators, see it. Administrators also get a term-wide last-date-attended report. Every view of a
   report, every export and every change is in the audit trail. Records are purged on a

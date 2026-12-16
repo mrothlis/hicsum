@@ -20,6 +20,8 @@ BACKUP_PASSPHRASE_FILE="${BACKUP_PASSPHRASE_FILE:-}"
 BACKUP_OFFSITE_DEST="${BACKUP_OFFSITE_DEST:-}"
 CRON_FILE="/etc/cron.d/hicsum"
 LOG_FILE="/var/log/hicsum.log"
+# The rollback ledger: what the last update was, and the backup made just before it.
+UPDATE_STATE="$BACKUP_DIR/last-update.txt"
 
 say()  { printf '%s\n' "$*"; }
 ok()   { printf '  OK       %s\n' "$*"; }
@@ -58,11 +60,15 @@ Keeping it safe
   verify-backup [FILE]
                    Prove the newest backup (or FILE) restores, by loading it into a
                    scratch database. The real database is not touched
-  schedule-jobs    Run a backup every night and a restore test every month (the
-                   nightly attendance jobs already run in the "jobs" container)
-  update [--to vX.Y.Z]
+  schedule-jobs    Run a backup every night, a health check every hour, a restore
+                   test every month and automatic updates every Sunday (the nightly
+                   attendance jobs already run in the "jobs" container)
+  update [--to vX.Y.Z | --auto]
                    Back up, download the newest released version (or the one named),
-                   and restart
+                   restart and check it works; a failed update is undone by itself.
+                   --auto (what the Sunday job runs) does what AUTO_UPDATES in .env
+                   says: fixes (fix releases only, the default), all, or off
+  rollback         Undo the last update: put back the version and database from before it
   support-bundle   Collect logs, versions and health results (secrets removed) into
                    one file to attach when asking for help
 
@@ -152,10 +158,12 @@ offsite_copy() {
     say "WARNING: the backup was saved on this server, but the offsite copy failed:"
     say "  $problem"
     mark_safety offsite failed "$problem"
+    if app_running; then dc exec -T app python manage.py record_backup --offsite --failed --note "$problem" >/dev/null 2>&1 || true; fi
     return 0
   fi
   say "Offsite copy saved: $dest/$(basename "$file")"
   mark_safety offsite ok "to $dest"
+  if app_running; then dc exec -T app python manage.py record_backup --offsite --note "to $dest" >/dev/null 2>&1 || true; fi
 }
 
 dc() { docker compose "$@"; }
@@ -540,6 +548,8 @@ cmd_backup() {
   # Keep only the newest BACKUP_KEEP backups.
   ls -1t "$BACKUP_DIR"/hicsum-*.tar.gz* 2>/dev/null | tail -n +"$((BACKUP_KEEP + 1))" | while read -r old; do rm -f "$old"; done
   say "Backup saved: $file ($(du -h "$file" | cut -f1))"
+  LAST_BACKUP="$file"
+  if app_running; then dc exec -T app python manage.py record_backup --note "$(basename "$file")" >/dev/null 2>&1 || true; fi
   if [ -n "$BACKUP_OFFSITE_DEST" ]; then
     offsite_copy "$file"
   else
@@ -638,10 +648,12 @@ cmd_verify_backup() {
     say "FAILED: $problem"
     say "Until this is fixed, assume the backups cannot be restored. See docs/security.md (Backups)."
     mark_safety verify failed "$problem"
+    if app_running; then dc exec -T app python manage.py record_backup --verified --failed --note "$problem" >/dev/null 2>&1 || true; fi
     return 1
   fi
   say "OK: the backup restores cleanly ($detail)."
   mark_safety verify ok "$detail"
+  if app_running; then dc exec -T app python manage.py record_backup --verified --note "$detail" >/dev/null 2>&1 || true; fi
 }
 
 cmd_support_bundle() {
@@ -835,11 +847,17 @@ cmd_schedule_jobs() {
     printf 'SHELL=/bin/bash\nPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n'
     printf '30 1 * * * root %q backup >> %s 2>&1\n' "$HERE/hicsum.sh" "$LOG_FILE"
     printf '40 4 1 * * root %q verify-backup >> %s 2>&1\n' "$HERE/hicsum.sh" "$LOG_FILE"
+    printf '15 * * * * root %q manage check_health >> %s 2>&1\n' "$HERE/hicsum.sh" "$LOG_FILE"
+    printf '30 3 * * 0 root %q update --auto >> %s 2>&1\n' "$HERE/hicsum.sh" "$LOG_FILE"
   } > "$CRON_FILE"
   chmod 644 "$CRON_FILE"
   say "Every night at 1:30 AM (server time) this server will back up Hicsum to"
   say "$BACKUP_DIR, keeping the newest $BACKUP_KEEP. On the 1st of every month at"
   say "4:40 AM it proves the newest backup restores, into a scratch database."
+  say "Every hour it checks the site's health and emails administrators about"
+  say "problems, and every Sunday at 3:30 AM it installs fix releases by itself"
+  say "(backing up first, and undoing the update if it fails its checks; set"
+  say "AUTO_UPDATES in .env to all, fixes or off to change this)."
   say "What they did goes to $LOG_FILE"
   say "To see the schedule: cat $CRON_FILE"
   if [ -z "$BACKUP_OFFSITE_DEST" ]; then
@@ -860,6 +878,7 @@ cmd_update() {
     case "$1" in
       --to) to="${2:-}"; [ -n "$to" ] || die "Say which version: --to v1.2.3"; shift 2 ;;
       --to=*) to="${1#--to=}"; shift ;;
+      --auto) auto_update; return ;;
       *) die "Unknown option: $1 (try: sudo ./hicsum.sh update --to v1.2.3)" ;;
     esac
   done
@@ -882,9 +901,10 @@ cmd_update() {
       target="origin/main"
     fi
   fi
-  local before after
+  local before before_ref after
   before="$(git describe --tags --always 2>/dev/null)"
-  if [ "$(git rev-parse HEAD)" = "$(git rev-parse "$target^{commit}")" ]; then
+  before_ref="$(git rev-parse HEAD)"
+  if [ "$before_ref" = "$(git rev-parse "$target^{commit}")" ]; then
     say "You already have $target ($before). Nothing to download."
     return 0
   fi
@@ -895,9 +915,19 @@ cmd_update() {
     [ -t 0 ] || die "Going back to an older version needs you to confirm it: run this command yourself, not from a script."
     ask "Type yes to switch anyway" ""; [ "$REPLY" = "yes" ] || die "Nothing was changed."
   fi
-  if app_running; then
-    say "Backing up first..."; cmd_backup
-  fi
+  # 1. Back up. The automatic rollback needs this backup, so no backup, no update.
+  say "Backing up first..."
+  dc up -d db >/dev/null 2>&1 || true
+  for _ in $(seq 1 30); do dc exec -T db pg_isready -U hicsum >/dev/null 2>&1 && break; sleep 2; done
+  LAST_BACKUP=""
+  cmd_backup
+  [ -n "$LAST_BACKUP" ] || die "The backup didn't finish, so nothing was updated."
+  {
+    printf 'before=%s\nbefore_ref=%s\nbackup=%s\ntarget=%s\nstarted=%s\n' \
+      "$before" "$before_ref" "$LAST_BACKUP" "$target" "$(date '+%Y-%m-%d %H:%M:%S %Z')"
+  } > "$UPDATE_STATE"
+
+  # 2. Switch to the new version.
   if [ "$target" = "origin/main" ]; then
     if ! { git checkout -q main 2>/dev/null || git checkout -q -b main origin/main; }; then
       die "Couldn't switch to the main branch. Nothing was changed."
@@ -907,11 +937,230 @@ cmd_update() {
     git -c advice.detachedHead=false checkout -q "$target" || die "Couldn't switch to $target. Nothing was changed."
   fi
   after="$(git describe --tags --always 2>/dev/null)"
-  say "Updated from $before to $after."
+  say "Switched from $before to $after."
   say "What changed (from CHANGELOG.md):"
-  git diff "$before" HEAD -- CHANGELOG.md 2>/dev/null | sed -n 's/^+\([^+]\)/  \1/p' | head -n 40 || true
-  say "To go back to $before later, follow "Undo an update" in docs/install/linux-docker.md."
-  cmd_start
+  git diff "$before_ref" HEAD -- CHANGELOG.md 2>/dev/null | sed -n 's/^+\([^+]\)/  \1/p' | head -n 40 || true
+
+  # 3. Start it (this applies database updates) and check that it really works.
+  if start_app && verify_app; then
+    printf 'finished=%s\nresult=ok\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" >> "$UPDATE_STATE"
+    if app_running; then dc exec -T app python manage.py record_update updated --note "Updated from $before to $after; every check passed." >/dev/null 2>&1 || true; fi
+    say ""
+    say "Updated from $before to $after, and every check passed."
+    say "If you find a problem later, undo this update with: sudo ./hicsum.sh rollback"
+    return 0
+  fi
+
+  # 4. It failed: put the old version and the database from before the update back.
+  say ""
+  say "The new version ($after) did not pass its checks. The last log lines:"
+  dc logs --tail 30 app 2>/dev/null || true
+  say ""
+  say "Rolling back automatically to $before and the backup made just before the update..."
+  printf 'finished=%s\nresult=rolled-back\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" >> "$UPDATE_STATE"
+  if rollback_to "$before_ref" "$LAST_BACKUP"; then
+    if app_running; then dc exec -T app python manage.py record_update rolled-back --note "The update from $before to $after failed its checks and was rolled back; Hicsum is on $before with its data as it was." >/dev/null 2>&1 || true; fi
+    printf '\nERROR: %s\n' "The update to $after failed, and Hicsum is back on $before with its data as it was. Nothing was lost. Please report what the log shows (SUPPORT.md)." >&2
+    return 12
+  fi
+  die "The update failed AND the automatic rollback didn't finish. Follow \"Undo an update\" in docs/install/linux-docker.md, using the backup $LAST_BACKUP"
+}
+
+# Start without dying, so a failed update can still roll back.
+start_app() { dc up -d --build --remove-orphans; }
+
+# The app answers and (when this version has it) the smoke test passes.
+verify_app() {
+  wait_for_app || return 1
+  if ! dc exec -T app python manage.py help smoke_test >/dev/null 2>&1; then
+    return 0  # an older version without the smoke test: answering is the check
+  fi
+  dc exec -T app python manage.py smoke_test
+}
+
+# rollback_to GIT_REF BACKUP_FILE: put back that version and that database.
+rollback_to() {
+  local ref="$1" backup="$2" work
+  git -c advice.detachedHead=false checkout -q "$ref" || { say "Couldn't switch the code back to $ref."; return 1; }
+  work="$(mktemp -d)"
+  unpack_backup "$backup" "$work" || { rm -rf "$work"; return 1; }
+  dc up -d db >/dev/null 2>&1 || true
+  for _ in $(seq 1 30); do dc exec -T db pg_isready -U hicsum >/dev/null 2>&1 && break; sleep 2; done
+  dc stop app >/dev/null 2>&1 || true
+  if ! dc exec -T db psql -U hicsum -d hicsum -v ON_ERROR_STOP=1 -q < "$work/database.sql" >/dev/null; then
+    rm -rf "$work"; say "Putting the database back failed."; return 1
+  fi
+  rm -rf "$work"
+  say "Database put back from $(basename "$backup")."
+  start_app && verify_app
+}
+
+cmd_rollback() {
+  need_docker; need_env
+  [ -f "$UPDATE_STATE" ] || die "There is no update to undo on this server (no $UPDATE_STATE)."
+  local before before_ref backup started result
+  before="$(sed -n 's/^before=//p' "$UPDATE_STATE")"; before_ref="$(sed -n 's/^before_ref=//p' "$UPDATE_STATE")"
+  backup="$(sed -n 's/^backup=//p' "$UPDATE_STATE")"; started="$(sed -n 's/^started=//p' "$UPDATE_STATE")"
+  result="$(sed -n 's/^result=//p' "$UPDATE_STATE" | tail -n 1)"
+  [ "$result" != "rolled-back" ] || die "The last update was already rolled back automatically. Nothing to undo."
+  [ -f "$backup" ] || die "The backup made before the last update is gone ($backup), so it can't be undone this way. See \"Undo an update\" in docs/install/linux-docker.md."
+  say "This undoes the update made $started:"
+  say "  code goes back to $before"
+  say "  the database goes back to the backup made just before the update"
+  say "  ($(basename "$backup"))."
+  say "Anything people changed since $started is LOST from the site, but a safety"
+  say "backup of the current database is made first, so nothing is gone for good."
+  if [ -t 0 ]; then ask "Type yes to continue" ""; [ "$REPLY" = "yes" ] || die "Nothing was changed."; fi
+  say "Making a safety backup of the current data first..."
+  cmd_backup
+  if rollback_to "$before_ref" "$backup"; then
+    printf 'result=rolled-back\nrolled_back=%s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" >> "$UPDATE_STATE"
+    if app_running; then dc exec -T app python manage.py record_update rolled-back --note "An administrator rolled the site back to $before." >/dev/null 2>&1 || true; fi
+    say "Rolled back: Hicsum is on $before again, and every check passed."
+    say "The safety backup of the data from before the rollback is $LAST_BACKUP"
+    return 0
+  fi
+  die "The rollback didn't finish. See \"Undo an update\" in docs/install/linux-docker.md."
+}
+
+# --- Automatic updates (update --auto, run every Sunday by schedule-jobs) -------
+# What AUTO_UPDATES in .env allows:
+#   fixes   fix releases of the version installed: same MAJOR.MINOR (1.2.0 -> 1.2.1)
+#   all     also feature releases of the same MAJOR version, once they have been out
+#           AUTO_UPDATE_WAIT_DAYS days (7) and their release notes have no "Upgrading"
+#           steps to do by hand. A new MAJOR version is never installed automatically.
+#   off     only report what is available, never install.
+# Each run tells Hicsum (manage.py record_update) what it found and did, for the
+# Site check page, and emails administrators when it installed, held back or failed.
+
+version_parts() {  # version_parts 1.2.3-alpha -> "1 2 3 alpha"
+  local v="${1#v}" core label=""
+  core="${v%%-*}"; [ "$core" = "$v" ] || label="${v#*-}"
+  printf '%s %s %s %s' "$(cut -d. -f1 <<<"$core")" "$(cut -d. -f2 <<<"$core")" "$(cut -d. -f3 <<<"$core")" "$label"
+}
+
+release_age_days() {  # days since the release tag (or its commit) was made
+  local made; made="$(git for-each-ref --format='%(creatordate:unix)' "refs/tags/$1" 2>/dev/null)"
+  [ -n "$made" ] || { echo 0; return; }
+  echo $(( ($(date +%s) - made) / 86400 ))
+}
+
+needs_manual_steps() {  # true when the release notes of tag $1 have an "Upgrading" part
+  local v="${1#v}"
+  git show "$1:CHANGELOG.md" 2>/dev/null | awk -v v="$v" '
+    $0 ~ "^## \\[" v "\\]" {on=1; next}
+    on && /^## \[/ {exit}
+    on && /^### +Upgrading/ {found=1}
+    END {exit !found}'
+}
+
+release_tags() { git -c versionsort.suffix=- tag -l 'v*' --sort=v:refname; }
+
+# The release tag this server is exactly on, or nothing.
+release_tag() { git describe --tags --exact-match 2>/dev/null | grep '^v' | sed 's/^v//' || true; }
+
+# auto_target CURRENT MODE: the newest release the mode allows, or nothing.
+# Walks the releases after CURRENT from oldest to newest and stops at the first one a
+# person must handle (a new major version, steps by hand, a feature release the mode
+# doesn't take, one that is too new), so it never skips past steps someone must do.
+# Sets AUTO_TARGET to that release (or empty) and AUTO_HELD to a sentence about
+# the first release it stopped at, if any.
+auto_target() {
+  local current="$1" mode="$2" tag found=no target="" cmaj cmin cpat clab tmaj tmin tpat tlab wait age
+  AUTO_HELD=""
+  read -r cmaj cmin cpat clab <<<"$(version_parts "$current")"
+  wait="$(env_get AUTO_UPDATE_WAIT_DAYS)"; case "$wait" in ''|*[!0-9]*) wait=7 ;; esac
+  while read -r tag; do
+    [ -n "$tag" ] || continue
+    if [ "$found" = no ]; then [ "${tag#v}" != "$current" ] || found=yes; continue; fi
+    read -r tmaj tmin tpat tlab <<<"$(version_parts "$tag")"
+    if [ "$tmaj" != "$cmaj" ]; then
+      AUTO_HELD="$tag is a new major version, so it is never installed automatically. Read its release notes, then run: sudo ./hicsum.sh update --to $tag"
+      break
+    fi
+    if needs_manual_steps "$tag"; then
+      AUTO_HELD="$tag has steps to do by hand (\"Upgrading\" in its release notes), so it wasn't installed automatically. Do them, then run: sudo ./hicsum.sh update --to $tag"
+      break
+    fi
+    if [ "$tmin" = "$cmin" ] && [ "$tlab" = "$clab" ]; then
+      target="$tag"; continue   # a fix release: fixes and all take it at once
+    fi
+    if [ "$mode" != all ]; then
+      AUTO_HELD="$tag is a feature release, and automatic updates are set to $mode. Install it with: sudo ./hicsum.sh update --to $tag"
+      break
+    fi
+    age="$(release_age_days "$tag")"
+    if [ "$age" -lt "$wait" ]; then
+      AUTO_HELD="$tag came out $age day(s) ago; it will be installed once it has been out $wait days."
+      break
+    fi
+    target="$tag"
+  done <<<"$(release_tags)"
+  AUTO_TARGET="$target"
+}
+
+# record_auto RESULT NOTE: tell Hicsum (Site check page + email), and keep a copy
+# in backups/last-update-report.txt that survives even when the site is down.
+record_auto() {
+  mkdir -p "$BACKUP_DIR"
+  printf 'date=%s result=%s note=%s\n' "$(date -u '+%Y-%m-%d %H:%M UTC')" "$1" "$2" \
+    > "$BACKUP_DIR/last-update-report.txt" 2>/dev/null || true
+  if ! app_running; then
+    note "Hicsum isn't running, so this update report ($1) couldn't be emailed. It is saved in $BACKUP_DIR/last-update-report.txt."
+    return 0
+  fi
+  dc exec -T app python manage.py record_update "$1" --note "$2" --email 2>&1 | sed 's/^/  /' || true
+}
+
+auto_update() {
+  need_docker; need_env
+  local mode current newest target log rc before after tail_note
+  mode="$(env_get AUTO_UPDATES)"
+  [ -n "$mode" ] || mode=fixes
+  case "$mode" in all|fixes|off) ;; *) mode=fixes; note "AUTO_UPDATES in .env isn't all, fixes or off; using fixes." ;; esac
+  say "=== Automatic update check, $(date '+%Y-%m-%d %H:%M %Z') (AUTO_UPDATES=$mode) ==="
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    git fetch --tags --quiet origin 2>/dev/null || note "Couldn't check for new versions (no internet access to GitHub?)."
+  fi
+  current="$(release_tag)"
+  newest="$(newest_release)"; newest="${newest#v}"
+  before="$(git describe --tags --always 2>/dev/null || echo unknown)"
+  if [ "$mode" = off ]; then
+    say "Automatic updates are off. Newest release: ${newest:-none}; this server has $before."
+    record_auto up-to-date "Automatic updates are off. Newest release: ${newest:-none}; this server has $before."
+    return 0
+  fi
+  target=""; AUTO_TARGET=""; AUTO_HELD=""
+  if [ -z "$current" ]; then
+    note "This server isn't on a release (it runs $before), so nothing is installed automatically."
+    [ -z "$newest" ] || AUTO_HELD="This server runs $before, not a release, so nothing is installed automatically. Newest release: v$newest."
+  else
+    auto_target "$current" "$mode"
+    target="$AUTO_TARGET"
+  fi
+  if [ -z "$target" ]; then
+    if [ -n "$AUTO_HELD" ]; then
+      say "Held back: $AUTO_HELD"
+      record_auto up-to-date "Nothing was installed. $AUTO_HELD"
+    else
+      say "Up to date: this server has ${current:-$before}."
+      record_auto up-to-date "Up to date: this server has ${current:-$before}. Newest release: ${newest:-none}."
+    fi
+    return 0
+  fi
+  log="$(mktemp)"
+  say "Installing $target..."
+  rc=0; ( cmd_update --to "$target" ) > "$log" 2>&1 || rc=$?
+  cat "$log"
+  tail_note="$(tail -n 5 "$log" | tr '\n' ' ')"
+  after="$(git describe --tags --always 2>/dev/null || echo unknown)"
+  case "$rc" in
+    0)  record_auto updated "Updated from $before to $after; every check passed.${AUTO_HELD:+ $AUTO_HELD}" ;;
+    12) record_auto rolled-back "The update from $before to $target failed its checks and was rolled back; the site is back on $before with its data as it was. Please report it (SUPPORT.md). $tail_note" ;;
+    *)  record_auto failed "The update from $before to $target failed: $tail_note" ;;
+  esac
+  rm -f "$log"
+  return 0
 }
 
 cmd_uninstall() {
@@ -1114,6 +1363,7 @@ case "$CMD" in
   support-bundle) cmd_support_bundle ;;
   schedule-jobs)  cmd_schedule_jobs "$@" ;;
   update)         cmd_update "$@" ;;
+  rollback)       cmd_rollback ;;
   uninstall)      cmd_uninstall ;;
   *) usage; die "Unknown command: $CMD" ;;
 esac

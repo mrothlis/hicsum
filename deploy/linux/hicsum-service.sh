@@ -26,6 +26,8 @@ BACKUP_UNIT="/etc/systemd/system/hicsum-backup.service"
 BACKUP_TIMER="/etc/systemd/system/hicsum-backup.timer"
 VERIFY_UNIT="/etc/systemd/system/hicsum-verify.service"
 VERIFY_TIMER="/etc/systemd/system/hicsum-verify.timer"
+HEALTH_UNIT="/etc/systemd/system/hicsum-health.service"
+HEALTH_TIMER="/etc/systemd/system/hicsum-health.timer"
 BACKUP_DIR="$APP_DIR/backups"
 NGINX_SITE="/etc/nginx/sites-available/hicsum"
 MANAGE_BIN="/usr/local/bin/hicsum-manage"
@@ -81,10 +83,12 @@ offsite_copy() {
     say "WARNING: the backup was saved on this server, but the offsite copy failed:"
     say "  $problem"
     mark_safety offsite failed "$problem"
+    manage record_backup --offsite --failed --note "$problem" >/dev/null 2>&1 || true
     return 0
   fi
   say "Offsite copy saved: $dest/$(basename "$file")"
   mark_safety offsite ok "to $dest"
+  manage record_backup --offsite --note "to $dest" >/dev/null 2>&1 || true
 }
 random_string() {
   local s=""
@@ -237,6 +241,27 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 EOF
+  cat > "$HEALTH_UNIT" <<EOF
+[Unit]
+Description=Hicsum: hourly health check (emails administrators about problems)
+
+[Service]
+Type=oneshot
+User=$SVC_USER
+WorkingDirectory=$APP_DIR
+ExecStart=$VENV/bin/python manage.py check_health
+EOF
+  cat > "$HEALTH_TIMER" <<'EOF'
+[Unit]
+Description=Hicsum: hourly health check
+
+[Timer]
+OnCalendar=*-*-* *:15:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
   cat > "$MANAGE_BIN" <<EOF
 #!/bin/sh
 # Run a Hicsum management command, e.g.: sudo hicsum-manage createsuperuser
@@ -376,6 +401,7 @@ EOF
   systemctl enable --now hicsum >/dev/null
   systemctl restart hicsum
   systemctl enable --now hicsum-backup.timer >/dev/null
+  systemctl enable --now hicsum-health.timer >/dev/null
   systemctl enable --now hicsum-nightly.timer >/dev/null
   # The monthly restore test only works when the database is the local one
   # this script set up; with an outside database, its own tools back it up.
@@ -444,6 +470,7 @@ cmd_backup() {
   umask 022
   ls -1t "$BACKUP_DIR"/hicsum-*.tar.gz* 2>/dev/null | tail -n +"$((keep + 1))" | while read -r old; do rm -f "$old"; done
   say "Backup saved: $file"
+  manage record_backup --note "$(basename "$file")" >/dev/null 2>&1 || true
   offsite_copy "$file" "$keep"
 }
 
@@ -498,10 +525,12 @@ cmd_verify_backup() {
     say "FAILED: $problem"
     say "Until this is fixed, assume the backups cannot be restored. See docs/security.md (Backups)."
     mark_safety verify failed "$problem"
+    manage record_backup --verified --failed --note "$problem" >/dev/null 2>&1 || true
     return 1
   fi
   say "OK: the backup restores cleanly ($detail)."
   mark_safety verify ok "$detail"
+  manage record_backup --verified --note "$detail" >/dev/null 2>&1 || true
 }
 
 # What this copy of Hicsum is: the release (or commit) and its newest database migration.
@@ -659,9 +688,18 @@ cmd_update() {
   prepare_app
   write_units
   systemctl enable --now hicsum-nightly.timer >/dev/null 2>&1 || true
+  systemctl enable --now hicsum-health.timer >/dev/null 2>&1 || true
   [ -z "$(env_get POSTGRES_PASSWORD)" ] || systemctl enable --now hicsum-verify.timer >/dev/null 2>&1 || true
   systemctl restart hicsum
-  say "Updated and restarted. To go back to $before, see \"Going back to an earlier version\" in docs/install/linux-service.md."
+  for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/healthz >/dev/null 2>&1 && break; sleep 1; done
+  if manage smoke_test; then
+    manage record_update updated --note "Updated from $before to $after; every check passed." >/dev/null 2>&1 || true
+    say "Updated and restarted, and every check passed. To go back to $before, see \"Going back to an earlier version\" in docs/install/linux-service.md."
+  else
+    manage record_update failed --note "Updated from $before to $after, but the smoke test failed." >/dev/null 2>&1 || true
+    say "WARNING: the site was updated but did not pass its checks. Check: journalctl -u hicsum -n 50"
+    say "To go back to $before, see \"Going back to an earlier version\" in docs/install/linux-service.md."
+  fi
 }
 
 cmd_status() {
@@ -765,7 +803,7 @@ cmd_support_bundle() {
     printf '\nDisk space:\n'; df -h "$APP_DIR" 2>/dev/null || true
     printf '\nMemory:\n'; free -h 2>/dev/null || true
   } > "$work/system.txt"
-  systemctl --no-pager status hicsum hicsum-nightly.timer hicsum-backup.timer hicsum-verify.timer nginx > "$work/services.txt" 2>&1 || true
+  systemctl --no-pager status hicsum hicsum-nightly.timer hicsum-backup.timer hicsum-verify.timer hicsum-health.timer nginx > "$work/services.txt" 2>&1 || true
   journalctl -u hicsum -n 400 --no-pager > "$work/log-app.txt" 2>&1 || true
   tail -n 200 /var/log/nginx/error.log > "$work/log-nginx.txt" 2>&1 || true
   if [ -f "$ENV_FILE" ]; then
@@ -794,7 +832,7 @@ cmd_uninstall() {
   need_root
   ask "This removes the Hicsum service and web server settings. Type DELETE to continue" ""
   [ "$REPLY" = DELETE ] || die "Nothing was changed."
-  systemctl disable --now hicsum hicsum-nightly.timer hicsum-backup.timer hicsum-verify.timer 2>/dev/null || true
+  systemctl disable --now hicsum hicsum-nightly.timer hicsum-backup.timer hicsum-verify.timer hicsum-health.timer 2>/dev/null || true
   rm -f "$UNIT" "$NIGHTLY_UNIT" "$NIGHTLY_TIMER" "$BACKUP_UNIT" "$BACKUP_TIMER" "$VERIFY_UNIT" "$VERIFY_TIMER" "$MANAGE_BIN" /etc/nginx/sites-enabled/hicsum "$NGINX_SITE"
   systemctl daemon-reload; systemctl reload nginx 2>/dev/null || true
   say "Removed the service. Still on this server, for you to keep or delete:"

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Site check{% endblock %}
+{% block content %}
+<h1>Site check</h1>
+<p class="subtitle">
+  Is this copy of {{ SITE_NAME }} set up safely, and are its jobs running?
+  {% if counts.fail %}<strong>{{ counts.fail }} thing{{ counts.fail|pluralize }} need{{ counts.fail|pluralize:"s," }} fixing.</strong>
+  {% elif counts.warn %}{{ counts.warn }} thing{{ counts.warn|pluralize }} worth a look.
+  {% else %}Everything looks good.{% endif %}
+</p>
+<ul class="card-list check-list">
+  {% for check in checks %}
+  <li class="card check-{{ check.status }}">
+    <p><span class="check-dot" aria-hidden="true"></span><strong>{{ check.title }}</strong> · {{ check.label }}</p>
+    <p class="small">{{ check.summary }}</p>
+  </li>
+  {% endfor %}
+</ul>
+<p class="muted small">Problems marked red or yellow on jobs and sign-in are also emailed to administrators
+  by the hourly health check (manage.py check_health).</p>
+{% endblock %}

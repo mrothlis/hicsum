@@ -120,3 +120,40 @@ def test_windows_support_bundle_redacts_too():
     text = (ROOT / "deploy" / "windows" / "support-bundle.ps1").read_text()
     assert "SECRET|PASSWORD|PASSPHRASE|TOKEN|KEY" in text
     assert "[hidden]" in text
+
+
+@pytest.mark.parametrize("script", SCRIPTS.values(), ids=SCRIPTS.keys())
+def test_backups_report_heartbeats_to_the_app(script):
+    """Backups, offsite copies and restore tests also tell the running app
+    (manage.py record_backup), so the Site check page and health alerts see them."""
+    text = script.read_text()
+    assert "record_backup --note" in text, f"{script.name} doesn't record backups"
+    assert "record_backup --offsite" in text
+    assert "record_backup --verified" in text
+
+
+def test_docker_updates_roll_back_and_run_weekly():
+    """hicsum.sh: a failed update rolls itself back, rollback can be run by hand,
+    and schedule-jobs sets up the Sunday update and the hourly health check."""
+    text = SCRIPTS["docker"].read_text()
+    for needle in (
+        "auto_update",
+        "rollback_to",
+        "cmd_rollback",
+        "AUTO_UPDATES",
+        "AUTO_UPDATE_WAIT_DAYS",
+        "last-update-report.txt",
+        "update --auto >>",
+        "check_health >>",
+        "verify_app",
+    ):
+        assert needle in text, f"hicsum.sh lost {needle}"
+    assert re.search(r"^\s*rollback\)", text, re.M), "hicsum.sh doesn't dispatch rollback"
+
+
+def test_service_install_checks_health_hourly_and_smoke_tests_updates():
+    text = SCRIPTS["service"].read_text()
+    assert "hicsum-health.timer" in text
+    assert "check_health" in text
+    assert "smoke_test" in text
+    assert "record_update" in text

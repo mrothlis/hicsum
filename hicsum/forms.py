@@ -50,6 +50,10 @@ class ThrottleMixin:
             raise
         if limit:
             LoginThrottle.objects.filter(key=_throttle_key(username)).delete()
+        request = getattr(self, "request", None)
+        if request is not None:
+            # two_factor._password_sign_in reads this: "a password was checked here".
+            request._password_verified = True
         return cleaned
 
     def confirm_login_allowed(self, user):

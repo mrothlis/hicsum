@@ -239,6 +239,29 @@ jobs:
           test "$before" -gt 0 && test "$before" = "$after"
       - name: "Part 10: nightly backups scheduled"
         run: sudo ./hicsum.sh schedule-jobs && cat /etc/cron.d/hicsum
+      - name: "Automatic updates: a broken release must roll itself back"
+        run: |
+          sudo git config --global --add safe.directory "$PWD"
+          sudo git -c user.email=ci@example.invalid -c user.name=CI tag v90.0.0-ci
+          marks_before=$(sudo docker compose exec -T app python manage.py shell -c "from hicsum.models import Mark; print(Mark.objects.count())" | tail -n 1)
+          # A made-up "fix release" whose smoke test always fails.
+          sudo sed -i 's/self.check_health(base)/self.report(False, "Sabotaged for CI")/' hicsum/management/commands/smoke_test.py
+          sudo git -c user.email=ci@example.invalid -c user.name=CI commit -qam "Break the smoke test (CI only)"
+          sudo git -c user.email=ci@example.invalid -c user.name=CI tag v90.0.1-ci
+          sudo ./hicsum.sh update --auto
+          # The site must be back on the good release, with its data as it was.
+          now=$(sudo git describe --tags)
+          echo "Running version after the update attempt: $now"
+          test "$now" = "v90.0.0-ci"
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/healthz >/dev/null 2>&1 && break; sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/healthz
+          marks_after=$(sudo docker compose exec -T app python manage.py shell -c "from hicsum.models import Mark; print(Mark.objects.count())" | tail -n 1)
+          echo "Marks before: $marks_before, after the rollback: $marks_after"
+          test "$marks_before" = "$marks_after"
+          sudo cat backups/last-update-report.txt
+          sudo grep -q 'result=rolled-back' backups/last-update-report.txt
       - name: "HTTPS with Caddy (test certificate) for a real web address"
         run: |
           echo "Anything already on ports 80 and 443?"; sudo ss -ltnp | grep -E ':(80|443) ' || echo "nothing"

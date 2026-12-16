@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Your recovery codes{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>{% if first_time %}Two-factor sign-in is on{% else %}Your new recovery codes{% endif %}</h1>
+  <p><strong>Save these recovery codes now.</strong> If you lose your phone, each one lets you sign in once instead of a code from the app. This is the only time they are shown{% if not first_time %}, and your old recovery codes no longer work{% endif %}.</p>
+  <ul aria-label="Recovery codes">
+    {% for c in codes %}<li><code>{{ c }}</code></li>{% endfor %}
+  </ul>
+  <p class="muted">Keep them in your password manager, or write them down and keep them somewhere safe.</p>
+  <p><a class="button primary" href="{{ next }}">I've saved them: continue</a></p>
+</div>
+{% endblock %}

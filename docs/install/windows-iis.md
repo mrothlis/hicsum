@@ -415,6 +415,7 @@ Start-Sleep -Seconds 5
 Remove-Website -Name Hicsum
 Remove-WebAppPool -Name Hicsum
 Unregister-ScheduledTask -TaskName 'Hicsum nightly jobs' -Confirm:$false -ErrorAction SilentlyContinue
+Unregister-ScheduledTask -TaskName 'Hicsum health check' -Confirm:$false -ErrorAction SilentlyContinue
 Remove-Item -Recurse -Force C:\Hicsum
 ```
 
