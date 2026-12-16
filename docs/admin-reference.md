@@ -175,7 +175,8 @@ lists the common ones with comments. A change takes effect after a restart.
 | `DJANGO_SESSION_HOURS` | `24` | How long someone stays signed in without using Hicsum. Each visit restarts the clock. |
 | `DJANGO_SESSION_BROWSER_CLOSE` | `false` | Sign out when the browser closes. |
 | `LOGIN_MAX_FAILURES` | `10` | Wrong passwords for one username before a pause. `0` turns the pause off. Applies to the sign-in page and the Admin sign-in page. |
-| `LOGIN_LOCKOUT_MINUTES` | `15` | How long the pause lasts. |
+| `LOGIN_LOCKOUT_MINUTES` | `15` | How long the pause lasts (wrong passwords, and wrong two-factor codes). |
+| `TWO_FACTOR_REQUIRED` | `admins` | Who must give an authenticator-app code on top of their password: `admins`, `everyone` or `off`. Only for password sign-ins; SSO sign-ins use your identity provider's MFA. |
 
 ### Single sign-on
 
@@ -264,6 +265,10 @@ These are read by `docker-compose.yml` and `hicsum.sh`, not by the app.
 | `BACKUP_PASSPHRASE_FILE` | made by `configure` on new installs | A file holding a passphrase; backups are then encrypted with it (AES-256). Keep a copy of the passphrase off the server. Also used by the Linux service install. |
 | `BACKUP_OFFSITE_DEST` | empty | A second place every backup is copied to as it is made: a folder (a mounted network share) or an rclone remote (`remote:hicsum`). `hicsum.sh check` warns when the copies stop working. Also used by the Linux service install. |
 | `SSO_SECRET_EXPIRES` | empty | When the single sign-on client secret or certificate expires (YYYY-MM-DD). `hicsum.sh check` warns 30 days ahead and fails once it has passed. `hicsum.sh sso` records it for you. |
+| `ALERT_EMAILS` | empty | Who the hourly health check emails about problems (comma-separated). Empty: every superuser with an email address. |
+| `BACKUP_MAX_AGE_HOURS` | `26` | The Site check page goes red when no backup has been recorded in this many hours. `0` turns the check off, for sites whose database team backs up the database themselves. |
+| `AUTO_UPDATES` | `fixes` | What the Sunday update job (Docker installs) may install by itself: `fixes` (fix releases), `all` (also feature releases after `AUTO_UPDATE_WAIT_DAYS`), or `off`. |
+| `AUTO_UPDATE_WAIT_DAYS` | `7` | With `AUTO_UPDATES=all`, how long a feature release must have been out before it is installed. |
 
 ---
 
@@ -283,6 +288,11 @@ Run these as `python manage.py <command>`; see
 | `setup_site` | Creates the first superuser from `DJANGO_SUPERUSER_*` (runs at start-up) |
 | `migrate` | Applies database updates (runs at start-up unless `RUN_MIGRATIONS=false`) |
 | `check --deploy` | Django's own checks for production settings |
+| `check_health [--no-email]` | Checks backups, jobs, database and SSO, and emails administrators about problems (the bundled installs run it hourly) |
+| `smoke_test [--url ...]` | Asks the running site for its pages, like a visitor; the update commands run it and roll back when it fails |
+| `record_backup [--offsite\|--verified] [--failed] [--note ...]` | Tells Hicsum a backup (or offsite copy, or restore test) happened, for the Site check page. The bundled backup commands run it for you |
+| `record_update RESULT [--note ...] [--email]` | Tells Hicsum what an update did (the update commands run it for you) |
+| `reset_two_factor USERNAME` | Resets two-factor sign-in for someone who lost their phone; they set their app up again at the next sign-in |
 | `load_demo --yes` | Fictional data, for trial copies only |
 
 The Docker helper adds its own commands (`start`, `stop`, `check`, `backup`,
@@ -373,11 +383,22 @@ keep a copy off the server, and test a restore. See
 ### Updates
 
 On a Docker install, `sudo ./hicsum.sh update` backs up, moves to the newest
-released version (`--to vX.Y.Z` picks one) and restarts; database updates
-run at start-up. Each install guide has an "Updating" section, including how
-to go back. Read the release notes ([CHANGELOG](../CHANGELOG.md)) first, and
-update outside class hours. Django 5.2 is a long-term-support release with
-security fixes into 2028.
+released version (`--to vX.Y.Z` picks one), restarts and checks the site
+really works (the smoke test). **A failed update undoes itself**: the code
+and the database go back to the backup made moments before, and
+`sudo ./hicsum.sh rollback` undoes the last update by hand.
+
+`sudo ./hicsum.sh schedule-jobs` also schedules `update --auto` every Sunday
+at 3:30 AM: it installs what `AUTO_UPDATES` allows (fix releases by default),
+with the same backup-first-and-roll-back-on-failure safety, and emails
+administrators when it installed, held back or rolled back an update. A new
+major version, or a release whose notes have "Upgrading" steps, is never
+installed automatically.
+
+Each install guide has an "Updating" section, including how to go back. Read
+the release notes ([CHANGELOG](../CHANGELOG.md)) first for updates you run by
+hand, and update outside class hours. Django 5.2 is a long-term-support
+release with security fixes into 2028.
 
 ### Monitoring
 
@@ -386,9 +407,16 @@ security fixes into 2028.
 - The app writes its log and the audit trail to standard output (Docker,
   systemd); on Windows it is in `C:\Hicsum\logs`. `LOG_FORMAT=json` suits a log system. Ask
   your security office whether these logs should go to the central log system.
-- On Docker, `sudo ./hicsum.sh check` reports problems it can find: the
-  database, HTTPS, the jobs container, missing administrators or terms,
-  alert emails without a mail server, and more.
+- The **Site check** page (signed in as an administrator: the Site check link,
+  or `/manage/site-check/`) grades the settings and jobs that matter: debug
+  mode, HTTPS, backups and their offsite copies and restore tests, the
+  nightly job, updates, SSO secret expiry, two-factor sign-in and more.
+- `manage.py check_health` runs the same job checks every hour (the installers
+  schedule it) and **emails administrators** (`ALERT_EMAILS`) when something
+  breaks: once when it appears, daily while it lasts, and once when fixed.
+- On Docker, `sudo ./hicsum.sh check` reports problems it can find from the
+  outside: the database, HTTPS, the jobs container, missing administrators or
+  terms, alert emails without a mail server, and more.
 - Watch the nightly job's output for `Roster sync failed` or
   `Absence alerts failed`.
 

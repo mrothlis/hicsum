@@ -178,8 +178,15 @@ requests.
   kept in the database, so every copy of the app shares them.
 - Sessions end after `DJANGO_SESSION_HOURS` (24) without activity. Cookies are
   Secure (HTTPS only) and HTTP-only.
-- Hicsum has no built-in second factor for the break-glass password account.
-  Keep that password long, unique and in an approved password manager.
+- Password sign-ins have a **built-in second factor**: an authenticator-app
+  code (and ten single-use recovery codes). `TWO_FACTOR_REQUIRED=admins` (the
+  default) makes administrators set it up at their next password sign-in;
+  `everyone` extends it to all password accounts; anyone may turn it on for
+  themselves at `/accounts/two-factor/manage/`. People signing in through
+  single sign-on are covered by the identity provider's MFA instead. Reset
+  someone who lost their phone with `manage.py reset_two_factor USERNAME` (or
+  delete their device row in the Admin); five wrong codes pause code attempts
+  for `LOGIN_LOCKOUT_MINUTES`, and a fresh sign-in gives no fresh guesses.
 
 ## Web security
 

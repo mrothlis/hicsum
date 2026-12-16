@@ -266,6 +266,11 @@ Get-ScheduledTask -TaskName 'Hicsum nightly jobs'
 now: `Start-ScheduledTask -TaskName 'Hicsum nightly jobs'`. If you change
 `NIGHTLY_AT` in `.env`, run the installer again to move the task.
 
+The installer also schedules **Hicsum health check**, hourly: it checks the
+site's jobs and settings and emails the administrators in `ALERT_EMAILS`
+when something breaks. The same findings are on the **Site check** page
+(signed in as an administrator).
+
 ## 8. Backups
 
 Everything that matters is in the database, so your database team's SQL

@@ -396,9 +396,11 @@ It backs up first, downloads the newest **released** version (the newest
 version tag, such as `v1.2.0`), shows what changed from the
 [changelog](https://github.com/mrothlis/hicsum/blob/main/CHANGELOG.md),
 updates the Python packages (to the exact, checked versions in
-`requirements-lock.txt`) and the database, and restarts. **You should see**
-`Updated from OLD to NEW.` and, at the end, `Updated and restarted.` Write
-down the OLD version name: you need it to go back.
+`requirements-lock.txt`) and the database, restarts, and checks the site
+really works (the smoke test). **You should see** `Updated from OLD to NEW.`
+and, at the end, `Updated and restarted, and every check passed.` Write
+down the OLD version name: you need it to go back. (This install path
+updates by hand; the Docker install can also update itself weekly.)
 
 If no version has been released yet, it says so and follows the newest code
 on the main branch instead.

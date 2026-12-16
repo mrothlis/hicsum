@@ -428,6 +428,12 @@ administrator's rights, including every section's attendance. The person sees
 "This is an administrator account" and can keep signing in with their
 username and password (until you turn on `LOCAL_LOGIN=admins-only`).
 
+Accounts that do sign in with a password are covered by Hicsum's own
+two-factor sign-in: by default administrators must set up an authenticator
+app at their next password sign-in (`TWO_FACTOR_REQUIRED` in
+[the administration reference](admin-reference.md#settings)). Single
+sign-ons are never asked twice; your identity provider's MFA covers them.
+
 To connect an administrator's single sign-on to their account, use one of these:
 
 - **By hand.** Ask your identity team for the person's stable ID (the value
