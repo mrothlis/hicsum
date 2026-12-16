@@ -91,18 +91,24 @@ jobs:
           Write-Host "Installing $exe"
           Invoke-WebRequest -UseBasicParsing -Uri $exe -OutFile "$env:RUNNER_TEMP\python.exe"
           # The same choices as the guide: for all users, on PATH, with the py launcher.
-          $p = Start-Process "$env:RUNNER_TEMP\python.exe" -Wait -PassThru -ArgumentList '/quiet', 'InstallAllUsers=1', 'PrependPath=1', 'Include_launcher=1', 'Include_test=0'
-          if ($p.ExitCode -ne 0) { throw "Python installer exit $($p.ExitCode)" }
-          # The runner already has other Pythons; make "py -3" pick this one,
-          # as it would on a fresh server.
-          # The installer is a bootstrapper: its process can exit before the
-          # files have all landed, so wait for the folder to appear.
+          # The installer is a bootstrapper: on these runners it sometimes exits 0
+          # without installing anything, so install, wait for the folder, and when
+          # it never appears show the installer's own log and try again.
           $dir = $null
-          for ($i = 0; $i -lt 30 -and -not $dir; $i++) {
-            $dir = Get-ChildItem 'C:\Program Files' -Directory -Filter "Python$($minor.Replace('.', ''))" | Select-Object -First 1
-            if (-not $dir) { Start-Sleep -Seconds 3 }
+          for ($try = 1; $try -le 3 -and -not $dir; $try++) {
+            $p = Start-Process "$env:RUNNER_TEMP\python.exe" -Wait -PassThru -ArgumentList '/quiet', 'InstallAllUsers=1', 'PrependPath=1', 'Include_launcher=1', 'Include_test=0', '/log', "$env:RUNNER_TEMP\pyinstall.log"
+            if ($p.ExitCode -ne 0) { Write-Host "Python installer exit $($p.ExitCode) (attempt $try)" }
+            for ($i = 0; $i -lt 20 -and -not $dir; $i++) {
+              $dir = Get-ChildItem 'C:\Program Files' -Directory -Filter "Python$($minor.Replace('.', ''))" | Select-Object -First 1
+              if (-not $dir) { Start-Sleep -Seconds 3 }
+            }
+            if (-not $dir) {
+              Write-Host "Python $minor is not under C:\Program Files after attempt $try. Installer log tail:"
+              try { Get-Content "$env:RUNNER_TEMP\pyinstall.log" -Tail 40 -ErrorAction Stop } catch {}
+              try { Start-Process "$env:RUNNER_TEMP\python.exe" -Wait -ArgumentList '/uninstall', '/quiet' -ErrorAction Stop } catch {}
+            }
           }
-          if (-not $dir) { throw "Python $minor did not appear under C:\Program Files after the installer finished" }
+          if (-not $dir) { throw "Python $minor did not appear under C:\Program Files after three installer runs" }
           "PY_PYTHON3=$minor" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "$($dir.FullName)" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
           & "$($dir.FullName)\python.exe" --version
