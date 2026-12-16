@@ -966,8 +966,14 @@ cmd_update() {
   die "The update failed AND the automatic rollback didn't finish. Follow \"Undo an update\" in docs/install/linux-docker.md, using the backup $LAST_BACKUP"
 }
 
-# Start without dying, so a failed update can still roll back.
-start_app() { dc up -d --build --remove-orphans; }
+# Start without dying, so a failed update can still roll back. Docker Compose
+# does not always replace a running container after a rebuild (seen with
+# BuildKit attestation metadata), so the app containers are replaced outright:
+# without that, an update can leave the OLD code running and call it updated.
+start_app() {
+  dc up -d --build --remove-orphans || return 1
+  dc up -d --no-deps --force-recreate app jobs
+}
 
 # The app answers and (when this version has it) the smoke test passes.
 verify_app() {
