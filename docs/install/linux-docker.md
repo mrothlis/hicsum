@@ -573,7 +573,20 @@ example on a server set up by hand), do this once:
 
 A backup on the same server is lost if the server is. Do at least one:
 
-- **Best:** ask IT to include `/opt/hicsum/backups/` in the server's regular
+- **Best: let Hicsum copy every backup somewhere else by itself.** Add one
+  line to `/opt/hicsum/.env` naming a second place — a folder where IT has
+  mounted a network share, or an [rclone](https://rclone.org) remote
+  (`sudo apt install rclone`, then `sudo rclone config`):
+
+  ```
+  BACKUP_OFFSITE_DEST=/mnt/backup-share
+  ```
+
+  From then on every backup is copied there as it is made, the same number
+  are kept there as locally, and `sudo ./hicsum.sh check` warns when the
+  copies stop working. The destination must be storage your institution
+  allows for confidential student records.
+- **Or** ask IT to include `/opt/hicsum/backups/` in the server's regular
   backups, stored where your institution allows student records.
 - **Or** copy one off by hand. On the server:
 
@@ -663,6 +676,28 @@ long it takes.
    into `.env`, then run `sudo ./hicsum.sh restart`. Keep the new server's
    `DATABASE_URL` and `POSTGRES_PASSWORD`.
 
+A planned move (old server still running, DNS switch, how to back out) has
+its own step-by-step runbook:
+[Moving Hicsum to a new server](server-move.md). The runbook runs in the
+project's CI on every change to the install script, so it is known to work.
+
+### 9.6 Prove a backup restores
+
+A backup only counts once a restore of it has worked. This loads the newest
+backup into a scratch database, counts what came back, and throws the
+scratch database away — the real one is not touched:
+
+```sh
+sudo ./hicsum.sh verify-backup
+```
+
+**You should see** `OK: the backup restores cleanly (...)`. Part 10's
+schedule runs this on the 1st of every month, and `sudo ./hicsum.sh check`
+warns when a month's test failed or stopped happening. Once a year, do the
+real thing instead: restore onto a scratch server, following the
+[server-move runbook](server-move.md) — that also proves the *people* and
+the passphrase can do it, not just the script.
+
 ---
 
 ## Part 10. Nightly backups and the nightly jobs
@@ -683,8 +718,11 @@ Two kinds of nightly work:
   ```
 
   **You should see** that a backup will run every night at 1:30 AM (server
-  time), keeping the newest 14. What each run did goes to
-  `/var/log/hicsum.log`.
+  time), keeping the newest 14, that the newest backup is test-restored
+  into a scratch database on the 1st of every month (9.6), that the site's
+  health is checked every hour (problems are emailed to administrators), and
+  that fix releases are installed automatically every Sunday at 3:30 AM
+  (Part 11). What each run did goes to `/var/log/hicsum.log`.
 
 ---
 
@@ -701,11 +739,24 @@ Two kinds of nightly work:
    ```
 
 It makes a backup, downloads the newest **released** version (the newest
-version tag, such as `v1.2.0`), rebuilds, applies any database changes, and
-restarts. **You should see** `Updated from v1.1.0 to v1.2.0` (your version
-names), a list of what changed, and then `Hicsum is running at ...`. Write
-down the first version name: you need it to go back. Finish with
-`sudo ./hicsum.sh check`.
+version tag, such as `v1.2.0`), rebuilds, applies any database changes,
+restarts and checks the site really works (the smoke test). **You should
+see** `Updated from v1.1.0 to v1.2.0 ... every check passed`. If the new
+version fails its checks, the update **undoes itself**: the old version and
+the backup made moments before are put back, and nothing is lost. Finish
+with `sudo ./hicsum.sh check`.
+
+### Automatic updates
+
+`sudo ./hicsum.sh schedule-jobs` (Part 10) also schedules
+`sudo ./hicsum.sh update --auto` every Sunday at 3:30 AM. It installs what
+`AUTO_UPDATES` in `.env` allows — `fixes` (fix releases of the version you
+run, the default), `all` (also feature releases once they have been out
+`AUTO_UPDATE_WAIT_DAYS` days), or `off` — with the same
+backup-first-and-undo-itself safety, and emails administrators when it
+installed, held back or rolled back an update. A new major version, or a
+release whose notes have "Upgrading" steps to do by hand, is never installed
+automatically.
 
 If no version has been released yet, it says so and follows the newest code
 on the main branch instead.
@@ -721,34 +772,20 @@ Keep the server itself updated too, monthly:
 
 ### Undo an update
 
-If an update causes a problem, put back both the old version and the backup
-the update made just before it. The new version may have changed the
-database, so going back needs both.
+If you find a problem after an update that passed its checks, one command
+puts back both the old version and the backup the update made just before
+it (the new version may have changed the database, so going back needs
+both):
 
-1. Find the backup the update made. It is the newest file from the time of
-   the update. Write its name down now, because step 2 makes another one:
+```sh
+cd /opt/hicsum
+sudo ./hicsum.sh rollback
+```
 
-   ```sh
-   ls -lt /opt/hicsum/backups | head
-   ```
-
-2. Go back to the old version (replace `v1.1.0` with the first version name
-   the update showed). It warns that this is an older version: type `yes`.
-
-   ```sh
-   cd /opt/hicsum
-   sudo ./hicsum.sh update --to v1.1.0
-   ```
-
-3. Restore the backup from step 1:
-
-   ```sh
-   sudo ./hicsum.sh restore backups/hicsum-DATE.tar.gz.enc
-   ```
-
-4. Check that it works (`sudo ./hicsum.sh check`), then tell whoever looks
-   after Hicsum what went wrong. The next `update` takes you to the newest
-   version again.
+It says exactly what it will undo, makes a safety backup of the current
+data first, and finishes with the smoke test. Check that it works
+(`sudo ./hicsum.sh check`), then tell whoever looks after Hicsum what went
+wrong. The next `update` takes you to the newest version again.
 
 ---
 
@@ -765,6 +802,9 @@ install, also:
 - [ ] `sudo ./hicsum.sh schedule-jobs` was run, backups are copied off the
       server, and a restore was tested (Part 9.4).
 - [ ] The backup passphrase is saved off the server.
+- [ ] The **Site check** page (signed in as an administrator) shows nothing
+      red, and `ALERT_EMAILS` is set so the hourly health check can reach
+      someone.
 - [ ] `sudo ./hicsum.sh demo` was **not** run on this server (or the server
       was rebuilt since).
 
@@ -941,9 +981,16 @@ also be removed: `sudo docker image prune -f`.
 ### Getting help
 
 See [SUPPORT.md](https://github.com/mrothlis/hicsum/blob/main/SUPPORT.md).
-When you ask, include the output of `sudo ./hicsum.sh check` and the last
-lines of `sudo ./hicsum.sh logs app`. **Never** post `.env`, the backup
-passphrase, or anything with student names in it.
+When you ask, run:
+
+```sh
+sudo ./hicsum.sh support-bundle
+```
+
+It collects the logs, versions, container state and health results — with
+every secret replaced by `[hidden]` — into one file to attach. Open it and
+look first: logs can still mention people's names. **Never** post `.env`,
+the backup passphrase, or anything with student names in it.
 
 ---
 
@@ -1103,5 +1150,6 @@ Run all of these from `/opt/hicsum` (type `cd /opt/hicsum` first).
 | Restore | `sudo ./hicsum.sh restore backups/FILE.tar.gz.enc` |
 | Nightly backups | `sudo ./hicsum.sh schedule-jobs` |
 | Update | `sudo ./hicsum.sh update` |
+| Undo the last update | `sudo ./hicsum.sh rollback` |
 | Load fictional demo data (tests only) | `sudo ./hicsum.sh demo` |
 | Remove | `sudo ./hicsum.sh uninstall` |

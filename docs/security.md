@@ -178,8 +178,15 @@ requests.
   kept in the database, so every copy of the app shares them.
 - Sessions end after `DJANGO_SESSION_HOURS` (24) without activity. Cookies are
   Secure (HTTPS only) and HTTP-only.
-- Hicsum has no built-in second factor for the break-glass password account.
-  Keep that password long, unique and in an approved password manager.
+- Password sign-ins have a **built-in second factor**: an authenticator-app
+  code (and ten single-use recovery codes). `TWO_FACTOR_REQUIRED=admins` (the
+  default) makes administrators set it up at their next password sign-in;
+  `everyone` extends it to all password accounts; anyone may turn it on for
+  themselves at `/accounts/two-factor/manage/`. People signing in through
+  single sign-on are covered by the identity provider's MFA instead. Reset
+  someone who lost their phone with `manage.py reset_two_factor USERNAME` (or
+  delete their device row in the Admin); five wrong codes pause code attempts
+  for `LOGIN_LOCKOUT_MINUTES`, and a fresh sign-in gives no fresh guesses.
 
 ## Web security
 
@@ -216,8 +223,16 @@ Backups hold every student's attendance, so protect them like the database:
 - Windows and cloud installs use the database's own backups: keep them on
   encrypted, access-controlled storage. Cloud databases encrypt backups by
   default.
-- Keep a copy away from the server, and test a restore before go-live and
-  after major updates.
+- Keep a copy away from the server: set `BACKUP_OFFSITE_DEST` in `.env` to a
+  mounted folder or an rclone remote and every backup is copied there as it
+  is made; `hicsum.sh check` warns when the copies stop working. The
+  destination must be storage your institution allows for student records.
+- Test restores. `hicsum.sh verify-backup` (also the Linux service script,
+  on installs with the local database) loads the newest backup into a
+  scratch database and checks what came back; `schedule-jobs` runs it
+  monthly, and `check` warns when a test failed or stopped happening. Do a
+  full restore onto a scratch server before go-live and about once a year
+  ([the server-move runbook](install/server-move.md)).
 - Backups keep records the retention purge has since deleted from the live
   database. Set how long backups are kept (`BACKUP_KEEP`, 14 by default, or
   your backup tool's setting) to fit your records retention schedule.

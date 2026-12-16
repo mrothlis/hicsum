@@ -1,6 +1,20 @@
 from django.contrib import admin
 
-from .models import AbsenceAlert, AuditEvent, Enrollment, Mark, Meeting, Section, SectionStaff, Student, Term
+from . import audit
+from .models import (
+    AbsenceAlert,
+    AuditEvent,
+    Enrollment,
+    HealthAlert,
+    Heartbeat,
+    Mark,
+    Meeting,
+    Section,
+    SectionStaff,
+    Student,
+    Term,
+    TwoFactorDevice,
+)
 
 
 @admin.register(Term)
@@ -75,4 +89,52 @@ class AuditEventAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(TwoFactorDevice)
+class TwoFactorDeviceAdmin(admin.ModelAdmin):
+    """Who has set up two-factor sign-in. Delete a row to reset someone who lost their phone:
+    they set up their app again at their next sign-in (or: manage.py reset_two_factor USERNAME)."""
+
+    list_display = ["user", "confirmed", "last_used", "recovery_codes_left"]
+    search_fields = ["user__username", "user__email"]
+    fields = ["user", "confirmed", "last_used", "recovery_codes_left"]
+    readonly_fields = fields
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def delete_model(self, request, obj):
+        audit.record("auth.two_factor_reset", request.user, id=obj.user_id, object=str(obj.user))
+        super().delete_model(request, obj)
+
+
+@admin.register(Heartbeat)
+class HeartbeatAdmin(admin.ModelAdmin):
+    """When each background job last reported in (the Site check page reads these)."""
+
+    list_display = ["key", "last", "ok", "detail"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(HealthAlert)
+class HealthAlertAdmin(admin.ModelAdmin):
+    """What check_health has emailed administrators about."""
+
+    list_display = ["title", "active", "first_seen", "last_seen", "last_sent", "resolved"]
+    list_filter = ["active"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
         return False

@@ -14,6 +14,15 @@ Hicsum's settings file.
 Plan on: 15 minutes to send the request, a few days for the identity team, 15
 minutes to finish.
 
+> **The short way.** On a Docker or Linux-service install, once your identity
+> team has answered, run `sudo ./hicsum.sh sso` (or
+> `sudo deploy/linux/hicsum-service.sh sso`). It asks for their answers one
+> question at a time — with the exact Microsoft Entra ID steps on screen —
+> writes the settings, restarts Hicsum, and records when the client secret
+> expires so `sudo ./hicsum.sh check` warns 30 days before sign-in would
+> break. The rest of this guide explains what each answer means and covers
+> SAML and edge cases.
+
 **Contents**
 
 - [What changes for whom](#what-changes-for-whom)
@@ -419,6 +428,12 @@ administrator's rights, including every section's attendance. The person sees
 "This is an administrator account" and can keep signing in with their
 username and password (until you turn on `LOCAL_LOGIN=admins-only`).
 
+Accounts that do sign in with a password are covered by Hicsum's own
+two-factor sign-in: by default administrators must set up an authenticator
+app at their next password sign-in (`TWO_FACTOR_REQUIRED` in
+[the administration reference](admin-reference.md#settings)). Single
+sign-ons are never asked twice; your identity provider's MFA covers them.
+
 To connect an administrator's single sign-on to their account, use one of these:
 
 - **By hand.** Ask your identity team for the person's stable ID (the value
@@ -496,6 +511,7 @@ any, restart Hicsum.
 | `SSO_LINK_SUPERUSERS` | Let SSO sign in to a superuser account with the same email. Default `false`. | `true` |
 | `SSO_LINK_STAFF_BY_EMAIL` | Let a first SSO sign-in connect to an administrator (staff) account with the same email. Default `false`; see [Administrator accounts and single sign-on](#administrator-accounts-and-single-sign-on). | `true` |
 | `LOCAL_LOGIN` | `everyone` (default) or `admins-only` (passwords for superusers only). `admins-only` needs SSO on. | `admins-only` |
+| `SSO_SECRET_EXPIRES` | When the OIDC client secret (or SAML signing certificate) expires, as YYYY-MM-DD. Read by `hicsum.sh check`, which warns 30 days ahead and fails once it has passed. The `sso` command records it for you. | `2027-06-30` |
 
 ### SAML
 

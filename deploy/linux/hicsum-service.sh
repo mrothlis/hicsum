@@ -9,6 +9,9 @@
 #   sudo deploy/linux/hicsum-service.sh status
 #   sudo deploy/linux/hicsum-service.sh backup
 #   sudo deploy/linux/hicsum-service.sh restore backups/FILE [--with-files]
+#   sudo deploy/linux/hicsum-service.sh verify-backup [FILE]
+#   sudo deploy/linux/hicsum-service.sh sso
+#   sudo deploy/linux/hicsum-service.sh support-bundle
 #   sudo deploy/linux/hicsum-service.sh uninstall
 set -euo pipefail
 
@@ -21,6 +24,10 @@ NIGHTLY_UNIT="/etc/systemd/system/hicsum-nightly.service"
 NIGHTLY_TIMER="/etc/systemd/system/hicsum-nightly.timer"
 BACKUP_UNIT="/etc/systemd/system/hicsum-backup.service"
 BACKUP_TIMER="/etc/systemd/system/hicsum-backup.timer"
+VERIFY_UNIT="/etc/systemd/system/hicsum-verify.service"
+VERIFY_TIMER="/etc/systemd/system/hicsum-verify.timer"
+HEALTH_UNIT="/etc/systemd/system/hicsum-health.service"
+HEALTH_TIMER="/etc/systemd/system/hicsum-health.timer"
 BACKUP_DIR="$APP_DIR/backups"
 NGINX_SITE="/etc/nginx/sites-available/hicsum"
 MANAGE_BIN="/usr/local/bin/hicsum-manage"
@@ -33,6 +40,56 @@ ask() {  # ask PROMPT DEFAULT -> REPLY
   [ -n "$REPLY" ] || REPLY="${2:-}"
 }
 env_get() { [ -f "$ENV_FILE" ] && sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1 || true; }
+env_set() {  # env_set NAME VALUE: change that line in .env, or add it at the end
+  local tmp
+  tmp="$(mktemp)"
+  { grep -v "^$1=" "$ENV_FILE" || true; printf '%s=%s\n' "$1" "$2"; } > "$tmp"
+  cat "$tmp" > "$ENV_FILE"; rm -f "$tmp"
+  chown "root:$SVC_USER" "$ENV_FILE"; chmod 640 "$ENV_FILE"
+}
+
+# mark_safety NAME ok|failed NOTE: remember when an offsite copy or restore
+# test last happened (shown by "status" and in the support bundle).
+mark_safety() {
+  mkdir -p "$BACKUP_DIR"
+  printf '%s %s %s\n' "$(date +%Y-%m-%d)" "$2" "$3" > "$BACKUP_DIR/.$1-status"
+}
+
+# offsite_copy FILE KEEP: copy a finished backup to BACKUP_OFFSITE_DEST. A
+# failure is reported and remembered, but never breaks the backup itself.
+offsite_copy() {
+  local file="$1" keep="$2" dest problem=""
+  dest="$(env_get BACKUP_OFFSITE_DEST)"
+  [ -n "$dest" ] || return 0
+  if [ -d "$dest" ]; then
+    if ! cp "$file" "$dest/" 2>/dev/null; then
+      problem="Couldn't write the backup to $dest. Is it full, or read-only?"
+    else
+      ls -1t "$dest"/hicsum-*.tar.gz* 2>/dev/null | tail -n +"$((keep + 1))" | while read -r old; do rm -f "$old"; done
+    fi
+  else
+    case "$dest" in
+      *:*)
+        if ! command -v rclone >/dev/null 2>&1; then
+          problem="BACKUP_OFFSITE_DEST looks like an rclone remote ($dest), but rclone isn't installed (sudo apt install rclone)."
+        elif ! rclone copyto "$file" "$dest/$(basename "$file")" >/dev/null 2>&1; then
+          problem="rclone couldn't copy the backup to $dest. Check: rclone lsd ${dest%%:*}:"
+        fi
+        ;;
+      *) problem="BACKUP_OFFSITE_DEST ($dest) isn't a folder. Is the share mounted?" ;;
+    esac
+  fi
+  if [ -n "$problem" ]; then
+    say "WARNING: the backup was saved on this server, but the offsite copy failed:"
+    say "  $problem"
+    mark_safety offsite failed "$problem"
+    manage record_backup --offsite --failed --note "$problem" >/dev/null 2>&1 || true
+    return 0
+  fi
+  say "Offsite copy saved: $dest/$(basename "$file")"
+  mark_safety offsite ok "to $dest"
+  manage record_backup --offsite --note "to $dest" >/dev/null 2>&1 || true
+}
 random_string() {
   local s=""
   while [ "${#s}" -lt "$1" ]; do s="$s$(head -c 512 /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9')"; done
@@ -160,6 +217,46 @@ Description=Hicsum: nightly backup
 
 [Timer]
 OnCalendar=*-*-* 01:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+  cat > "$VERIFY_UNIT" <<EOF
+[Unit]
+Description=Hicsum: monthly restore test (scratch database; the real one is untouched)
+
+[Service]
+Type=oneshot
+ExecStart=$APP_DIR/deploy/linux/hicsum-service.sh verify-backup
+EOF
+  cat > "$VERIFY_TIMER" <<'EOF'
+[Unit]
+Description=Hicsum: monthly restore test
+
+[Timer]
+OnCalendar=*-*-01 04:40:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+  cat > "$HEALTH_UNIT" <<EOF
+[Unit]
+Description=Hicsum: hourly health check (emails administrators about problems)
+
+[Service]
+Type=oneshot
+User=$SVC_USER
+WorkingDirectory=$APP_DIR
+ExecStart=$VENV/bin/python manage.py check_health
+EOF
+  cat > "$HEALTH_TIMER" <<'EOF'
+[Unit]
+Description=Hicsum: hourly health check
+
+[Timer]
+OnCalendar=*-*-* *:15:00
 Persistent=true
 
 [Install]
@@ -304,7 +401,11 @@ EOF
   systemctl enable --now hicsum >/dev/null
   systemctl restart hicsum
   systemctl enable --now hicsum-backup.timer >/dev/null
+  systemctl enable --now hicsum-health.timer >/dev/null
   systemctl enable --now hicsum-nightly.timer >/dev/null
+  # The monthly restore test only works when the database is the local one
+  # this script set up; with an outside database, its own tools back it up.
+  [ -z "$POSTGRES_PASSWORD_LINE" ] || systemctl enable --now hicsum-verify.timer >/dev/null
   write_nginx "$host"
 
   if [ "$https" = automatic ]; then
@@ -369,6 +470,67 @@ cmd_backup() {
   umask 022
   ls -1t "$BACKUP_DIR"/hicsum-*.tar.gz* 2>/dev/null | tail -n +"$((keep + 1))" | while read -r old; do rm -f "$old"; done
   say "Backup saved: $file"
+  manage record_backup --note "$(basename "$file")" >/dev/null 2>&1 || true
+  offsite_copy "$file" "$keep"
+}
+
+# Restore test: load the newest backup (or FILE) into a scratch database on
+# the local PostgreSQL, count what came back, and drop it. The real database
+# is not touched. Only for installs whose database this script set up.
+cmd_verify_backup() {
+  need_root
+  [ -f "$ENV_FILE" ] || die "Hicsum isn't installed here yet."
+  [ -n "$(env_get POSTGRES_PASSWORD)" ] || die "Your database is run elsewhere, so its backups are made and tested with its own tools. Ask its administrator to restore one into a scratch database now and then, and to tell you it worked."
+  local file="${1:-}" pass work problem="" tables=0 migrations=0 detail=""
+  if [ -z "$file" ]; then
+    file="$(ls -1t "$BACKUP_DIR"/hicsum-*.tar.gz* 2>/dev/null | head -n 1 || true)"
+    [ -n "$file" ] || die "There are no backups in $BACKUP_DIR yet. Make one first: sudo $0 backup"
+  fi
+  [ -f "$file" ] || [ ! -f "$BACKUP_DIR/$file" ] || file="$BACKUP_DIR/$file"
+  [ -f "$file" ] || die "Can't find $file"
+  say "Restore test: putting $(basename "$file") into a scratch database. The real database is not touched."
+  pass="$(env_get BACKUP_PASSPHRASE_FILE)"; work="$(mktemp -d)"
+  if [ "${file%.enc}" != "$file" ]; then
+    if [ -z "$pass" ] || [ ! -r "$pass" ]; then
+      problem="the backup is encrypted but BACKUP_PASSPHRASE_FILE can't be read"
+    elif ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass "file:$pass" -in "$file" -out "$work/b.tar.gz" 2>/dev/null; then
+      problem="the backup couldn't be decrypted: wrong passphrase?"
+    else
+      tar -C "$work" -xzf "$work/b.tar.gz" 2>/dev/null || problem="the backup file couldn't be read"
+    fi
+  else
+    tar -C "$work" -xzf "$file" 2>/dev/null || problem="the backup file couldn't be read"
+  fi
+  [ -n "$problem" ] || [ -s "$work/database.sql" ] || problem="the backup has no database in it"
+  if [ -z "$problem" ]; then
+    chmod 755 "$work"; chmod 644 "$work/database.sql"
+    (cd / && sudo -u postgres dropdb --if-exists hicsum_verify) >/dev/null 2>&1 || true
+    if ! (cd / && sudo -u postgres createdb hicsum_verify) >/dev/null 2>&1; then
+      problem="the scratch database couldn't be created"
+    elif ! (cd / && sudo -u postgres psql -d hicsum_verify -v ON_ERROR_STOP=1 -q -f "$work/database.sql") >/dev/null 2>"$work/load-errors"; then
+      problem="loading the backup into the scratch database failed: $(tail -n 1 "$work/load-errors" 2>/dev/null | cut -c1-200)"
+    else
+      tables="$( (cd / && sudo -u postgres psql -d hicsum_verify -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'") 2>/dev/null | tr -d '[:space:]')"
+      migrations="$( (cd / && sudo -u postgres psql -d hicsum_verify -tAc "SELECT count(*) FROM django_migrations") 2>/dev/null | tr -d '[:space:]')"
+      if [ "${tables:-0}" -lt 15 ] 2>/dev/null || [ "${migrations:-0}" -lt 1 ] 2>/dev/null; then
+        problem="the restored database looks wrong (${tables:-0} tables, ${migrations:-0} database updates applied)"
+      else
+        detail="$(basename "$file"): $tables tables restored"
+      fi
+    fi
+    (cd / && sudo -u postgres dropdb --if-exists hicsum_verify) >/dev/null 2>&1 || true
+  fi
+  rm -rf "$work"
+  if [ -n "$problem" ]; then
+    say "FAILED: $problem"
+    say "Until this is fixed, assume the backups cannot be restored. See docs/security.md (Backups)."
+    mark_safety verify failed "$problem"
+    manage record_backup --verified --failed --note "$problem" >/dev/null 2>&1 || true
+    return 1
+  fi
+  say "OK: the backup restores cleanly ($detail)."
+  mark_safety verify ok "$detail"
+  manage record_backup --verified --note "$detail" >/dev/null 2>&1 || true
 }
 
 # What this copy of Hicsum is: the release (or commit) and its newest database migration.
@@ -526,21 +688,152 @@ cmd_update() {
   prepare_app
   write_units
   systemctl enable --now hicsum-nightly.timer >/dev/null 2>&1 || true
+  systemctl enable --now hicsum-health.timer >/dev/null 2>&1 || true
+  [ -z "$(env_get POSTGRES_PASSWORD)" ] || systemctl enable --now hicsum-verify.timer >/dev/null 2>&1 || true
   systemctl restart hicsum
-  say "Updated and restarted. To go back to $before, see \"Going back to an earlier version\" in docs/install/linux-service.md."
+  for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/healthz >/dev/null 2>&1 && break; sleep 1; done
+  if manage smoke_test; then
+    manage record_update updated --note "Updated from $before to $after; every check passed." >/dev/null 2>&1 || true
+    say "Updated and restarted, and every check passed. To go back to $before, see \"Going back to an earlier version\" in docs/install/linux-service.md."
+  else
+    manage record_update failed --note "Updated from $before to $after, but the smoke test failed." >/dev/null 2>&1 || true
+    say "WARNING: the site was updated but did not pass its checks. Check: journalctl -u hicsum -n 50"
+    say "To go back to $before, see \"Going back to an earlier version\" in docs/install/linux-service.md."
+  fi
 }
 
 cmd_status() {
   systemctl --no-pager status hicsum nginx | sed -n '1,12p'
   curl -fsS -H "Host: localhost" http://127.0.0.1:8000/healthz && say "  <- Hicsum answers"
+  local f
+  for f in offsite verify; do
+    [ ! -f "$BACKUP_DIR/.$f-status" ] || say "Last $f: $(cat "$BACKUP_DIR/.$f-status")"
+  done
+}
+
+cmd_sso() {
+  need_root
+  [ -f "$ENV_FILE" ] || die "Hicsum isn't installed here yet. Run: sudo $0 install"
+  [ -t 0 ] || die "sso asks questions, so run it yourself in a terminal. To script it, set the SSO_* lines in .env (docs/single-sign-on.md)."
+  local host protocol issuer client_id secret domains expires current
+  host="$(env_get DJANGO_ALLOWED_HOSTS | cut -d, -f1)"
+  [ -n "$host" ] && [ "$host" != "localhost" ] || host="attendance.example.edu"
+  current="$(env_get SSO_PROTOCOL)"
+  say "Single sign-on lets people use their institutional account (and its MFA)"
+  say "instead of a Hicsum password. Full guide: docs/single-sign-on.md"
+  [ -z "$current" ] || say "(Single sign-on is set up already ($current). Your answers replace those settings; press Ctrl-C to keep them.)"
+  say ""
+  say "Which kind? Your identity team knows. Microsoft Entra ID, Okta, Google and"
+  say "Keycloak all do \"oidc\" (OpenID Connect); \"saml\" is the older standard."
+  ask "Kind (oidc/saml)" "${current:-oidc}"; protocol="$REPLY"
+  case "$protocol" in
+    saml)
+      say ""
+      say "SAML needs your identity team's metadata (an XML address or file) rather than"
+      say "answers typed here. Follow docs/single-sign-on.md (SAML); give your"
+      say "identity team this address for responses:"
+      say "  ACS: https://$host/sso/saml/campus/acs/"
+      say "When they tell you the signing certificate's expiry date, record it in .env"
+      say "as SSO_SECRET_EXPIRES=YYYY-MM-DD, so a check can warn before sign-in breaks."
+      return 0
+      ;;
+    oidc) ;;
+    *) die "Answer oidc or saml." ;;
+  esac
+  say ""
+  say "Register Hicsum with your identity provider first. For Microsoft Entra ID:"
+  say "  1. entra.microsoft.com  >  App registrations  >  New registration"
+  say "  2. Name: Hicsum. Supported account types: this organization only."
+  say "  3. Platform: Web. Redirect URI (exactly, with the ending /):"
+  say "       https://$host/sso/oidc/campus/login/callback/"
+  say "  4. After it is created: Certificates & secrets  >  New client secret."
+  say "     Copy the secret VALUE right away (it is shown once) and note its expiry."
+  say "  5. You need: the Directory (tenant) ID and the Application (client) ID,"
+  say "     both on the app's Overview page, and that secret value."
+  say "For Okta, Google or another provider, create an OIDC web application with the"
+  say "same redirect URI; you need its issuer address, client ID and client secret."
+  say ""
+  ask "Microsoft Entra tenant ID (or, for another provider, the full issuer address)" ""
+  issuer="$REPLY"
+  [ -n "$issuer" ] || die "Nothing was changed."
+  case "$issuer" in
+    http://*|https://*) ;;
+    *) issuer="https://login.microsoftonline.com/$issuer/v2.0" ;;
+  esac
+  ask "Application (client) ID" ""; client_id="$REPLY"
+  [ -n "$client_id" ] || die "Nothing was changed."
+  printf 'Client secret (typing stays hidden): '
+  read -rs secret; printf '\n'
+  [ -n "$secret" ] || die "Nothing was changed."
+  say ""
+  say "Only people whose email is at your institution should be able to sign in."
+  ask "Allowed email domain(s), comma-separated" "${host#*.}"
+  domains="$REPLY"
+  [ -n "$domains" ] || die "An allowed domain is needed. (To really allow every domain, set SSO_ALLOW_ANY_DOMAIN=true in .env yourself.)"
+  ask "When does the client secret expire? (YYYY-MM-DD, on the secret's page; blank to skip)" ""
+  expires="$REPLY"
+  env_set SSO_PROTOCOL oidc
+  env_set SSO_OIDC_ISSUER "$issuer"
+  env_set SSO_OIDC_CLIENT_ID "$client_id"
+  env_set SSO_OIDC_CLIENT_SECRET "$secret"
+  env_set SSO_ALLOWED_EMAIL_DOMAINS "$domains"
+  [ -z "$expires" ] || env_set SSO_SECRET_EXPIRES "$expires"
+  say ""
+  say "Settings written. Restarting Hicsum..."
+  systemctl restart hicsum
+  say ""
+  say "Test it now, BEFORE telling anyone: open https://$host/ in a private browser"
+  say "window and use the new sign-in button. If it fails, the fixes for every common"
+  say "error are in docs/single-sign-on.md (Troubleshooting); your password sign-in"
+  say "still works throughout."
+  say "Once it works, consider limiting passwords to administrators only:"
+  say "  set LOCAL_LOGIN=admins-only in .env, then sudo systemctl restart hicsum"
+}
+
+cmd_support_bundle() {
+  need_root
+  local work out stamp f
+  stamp="$(date +%Y-%m-%d-%H%M)"
+  work="$(mktemp -d)"
+  out="$APP_DIR/support-bundle-$stamp.tar.gz"
+  {
+    printf 'Hicsum support bundle, made %s on %s\n\n' "$(date)" "$(hostname)"
+    version_info
+    printf '\nuname: %s\n' "$(uname -a)"
+    printf '\nDisk space:\n'; df -h "$APP_DIR" 2>/dev/null || true
+    printf '\nMemory:\n'; free -h 2>/dev/null || true
+  } > "$work/system.txt"
+  systemctl --no-pager status hicsum hicsum-nightly.timer hicsum-backup.timer hicsum-verify.timer hicsum-health.timer nginx > "$work/services.txt" 2>&1 || true
+  journalctl -u hicsum -n 400 --no-pager > "$work/log-app.txt" 2>&1 || true
+  tail -n 200 /var/log/nginx/error.log > "$work/log-nginx.txt" 2>&1 || true
+  if [ -f "$ENV_FILE" ]; then
+    sed -E 's/^([A-Za-z0-9_]*(SECRET|PASSWORD|PASSPHRASE|TOKEN|KEY)[A-Za-z0-9_]*)=.+/\1=[hidden]/' "$ENV_FILE" > "$work/settings-redacted.env"
+  fi
+  ls -lt "$BACKUP_DIR"/hicsum-*.tar.gz* > "$work/backups.txt" 2>&1 || true
+  for f in offsite verify; do
+    [ ! -f "$BACKUP_DIR/.$f-status" ] || cp "$BACKUP_DIR/.$f-status" "$work/$f-status.txt"
+  done
+  curl -fsS -H "Host: localhost" http://127.0.0.1:8000/healthz > "$work/health.txt" 2>&1 \
+    || printf 'Hicsum did not answer /healthz when this bundle was made.\n' >> "$work/health.txt"
+  manage showmigrations --plan > "$work/migrations.txt" 2>&1 || true
+  umask 077
+  tar -C "$work" -czf "$out" .
+  umask 022
+  rm -rf "$work"
+  say "Support bundle saved: $out ($(du -h "$out" | cut -f1))"
+  say ""
+  say "It holds NO passwords or secrets (they are replaced with [hidden]), but the"
+  say "logs can mention people's names and addresses. Open it and look before you"
+  say "send it: tar -tzf $(basename "$out") lists the files inside."
+  say "Attach it when you ask for help: https://github.com/mrothlis/hicsum/issues"
 }
 
 cmd_uninstall() {
   need_root
   ask "This removes the Hicsum service and web server settings. Type DELETE to continue" ""
   [ "$REPLY" = DELETE ] || die "Nothing was changed."
-  systemctl disable --now hicsum hicsum-nightly.timer hicsum-backup.timer 2>/dev/null || true
-  rm -f "$UNIT" "$NIGHTLY_UNIT" "$NIGHTLY_TIMER" "$BACKUP_UNIT" "$BACKUP_TIMER" "$MANAGE_BIN" /etc/nginx/sites-enabled/hicsum "$NGINX_SITE"
+  systemctl disable --now hicsum hicsum-nightly.timer hicsum-backup.timer hicsum-verify.timer hicsum-health.timer 2>/dev/null || true
+  rm -f "$UNIT" "$NIGHTLY_UNIT" "$NIGHTLY_TIMER" "$BACKUP_UNIT" "$BACKUP_TIMER" "$VERIFY_UNIT" "$VERIFY_TIMER" "$MANAGE_BIN" /etc/nginx/sites-enabled/hicsum "$NGINX_SITE"
   systemctl daemon-reload; systemctl reload nginx 2>/dev/null || true
   say "Removed the service. Still on this server, for you to keep or delete:"
   say "  the folder $APP_DIR (with .env and backups)"
@@ -554,6 +847,9 @@ case "$CMD" in
   status) cmd_status ;;
   backup) cmd_backup ;;
   restore) shift; cmd_restore "$@" ;;
+  verify-backup) shift; cmd_verify_backup "$@" ;;
+  sso) cmd_sso ;;
+  support-bundle) cmd_support_bundle ;;
   uninstall) cmd_uninstall ;;
-  *) say "Usage: sudo $0 install | update [--to vX.Y.Z] | status | backup | restore FILE [--with-files] | uninstall"; [ "$CMD" = help ] ;;
+  *) say "Usage: sudo $0 install | update [--to vX.Y.Z] | status | backup | restore FILE [--with-files] | verify-backup [FILE] | sso | support-bundle | uninstall"; [ "$CMD" = help ] ;;
 esac

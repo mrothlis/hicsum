@@ -233,11 +233,16 @@ $action  = New-ScheduledTaskAction -Execute (Join-Path $AppDir 'deploy\windows\m
 $trigger = New-ScheduledTaskTrigger -Daily -At $at
 $taskUser = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\NETWORK SERVICE' -LogonType ServiceAccount
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $taskUser -Force | Out-Null
+# Hourly health check: emails administrators when a job stops running or a
+# setting goes wrong (the Site check page shows the same findings).
+$healthAction  = New-ScheduledTaskAction -Execute (Join-Path $AppDir 'deploy\windows\manage.cmd') -Argument 'check_health' -WorkingDirectory $AppDir
+$healthTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Hours 1)
+Register-ScheduledTask -TaskName 'Hicsum health check' -Action $healthAction -Trigger $healthTrigger -Principal $taskUser -Force | Out-Null
 # NETWORK SERVICE reads the app and settings, and writes logs and data, like the site.
 icacls $AppDir /grant '*S-1-5-20:(OI)(CI)RX' /T /Q | Out-Null
 foreach ($d in 'logs', 'data') { icacls (Join-Path $AppDir $d) /grant '*S-1-5-20:(OI)(CI)M' /T /Q | Out-Null }
 icacls $EnvFile /grant '*S-1-5-20:R' /Q | Out-Null
-Say "Scheduled the nightly jobs at $at (Task Scheduler: $taskName)."
+Say "Scheduled the nightly jobs at $at and an hourly health check (Task Scheduler: $taskName, Hicsum health check)."
 
 # --- Check ------------------------------------------------------------------
 Say 'Waiting for Hicsum to answer...'

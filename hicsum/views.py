@@ -804,3 +804,13 @@ def last_attended(request):
         "hicsum/last_attended.html",
         {"terms": Term.objects.all(), "term": term, "report": report, "by": by},
     )
+
+
+@user_passes_test(is_admin)
+def site_check(request):
+    """Administrators only: every health check in one place, with how to fix each."""
+    from . import sitecheck
+
+    found = sitecheck.summary(sitecheck.run_all(request))
+    audit.record("site.checked", request.user, worst=found["worst"])
+    return render(request, "hicsum/site_check.html", found)

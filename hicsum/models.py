@@ -384,3 +384,86 @@ class AuditEvent(models.Model):
 
     def __str__(self) -> str:
         return f"{self.when:%Y-%m-%d %H:%M} {self.actor_name} {self.action}"
+
+
+class TwoFactorDevice(models.Model):
+    """A person's authenticator app, for two-factor sign-in (hicsum/two_factor.py).
+
+    A row is only written once the person types a first code, which proves the
+    app is set up (``confirmed``); until then the new key waits in their
+    session. Recovery codes are stored only as password hashes. Deleting this
+    row resets two-factor sign-in for the person (``manage.py
+    reset_two_factor`` does the same)."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="two_factor")
+    secret = models.CharField(max_length=64)
+    created = models.DateTimeField(default=timezone.now)
+    confirmed = models.DateTimeField(null=True, blank=True)
+    last_step = models.BigIntegerField(default=-1, help_text="The last code's time step, so no code works twice.")
+    last_used = models.DateTimeField(null=True, blank=True)
+    recovery_codes = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        verbose_name = "two-factor sign-in"
+        verbose_name_plural = "two-factor sign-in"
+
+    def __str__(self) -> str:
+        return f"Two-factor sign-in for {self.user}"
+
+    @property
+    def recovery_codes_left(self) -> int:
+        return len(self.recovery_codes or [])
+
+
+class Heartbeat(models.Model):
+    """When a job that runs outside the web app last reported in.
+
+    ``backup`` is written by ``manage.py record_backup`` (the bundled backup
+    commands run it), ``backup_offsite`` and ``backup_verified`` by its
+    ``--offsite`` and ``--verified`` flags, ``nightly`` by ``run_nightly``,
+    ``health_check`` by ``check_health``, and ``update`` by ``manage.py
+    record_update`` (the weekly ``update --auto`` job runs it).
+    """
+
+    BACKUP, HEALTH_CHECK, UPDATE, NIGHTLY = "backup", "health_check", "update", "nightly"
+    BACKUP_OFFSITE, BACKUP_VERIFIED = "backup_offsite", "backup_verified"
+
+    key = models.CharField(max_length=40, unique=True)
+    last = models.DateTimeField(default=timezone.now)
+    ok = models.BooleanField(default=True)
+    detail = models.CharField(max_length=500, blank=True)
+
+    def __str__(self) -> str:
+        return f"{self.key} {self.last:%Y-%m-%d %H:%M}"
+
+    @classmethod
+    def beat(cls, key: str, ok: bool = True, detail: str = "") -> Heartbeat:
+        row, _ = cls.objects.update_or_create(
+            key=key, defaults={"last": timezone.now(), "ok": ok, "detail": detail[:500]}
+        )
+        return row
+
+    @classmethod
+    def get(cls, key: str) -> Heartbeat | None:
+        return cls.objects.filter(key=key).first()
+
+
+class HealthAlert(models.Model):
+    """A problem ``check_health`` found, so each one is emailed once (and again
+    every 24 hours while it lasts), and a note goes out when it is fixed."""
+
+    key = models.CharField(max_length=60, unique=True)
+    title = models.CharField(max_length=200)
+    detail = models.TextField(blank=True)
+    first_seen = models.DateTimeField(default=timezone.now)
+    last_seen = models.DateTimeField(default=timezone.now)
+    last_sent = models.DateTimeField(null=True, blank=True)
+    active = models.BooleanField(default=True)
+    resolved = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-active", "-last_seen"]
+        verbose_name = "health alert"
+
+    def __str__(self) -> str:
+        return self.title

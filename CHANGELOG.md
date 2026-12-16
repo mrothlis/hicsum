@@ -2,6 +2,60 @@
 
 ## 0.1.0a0 (unreleased)
 
+### Looking after itself
+
+- Two-factor sign-in for password accounts: an authenticator-app code (TOTP)
+  with ten single-use recovery codes. `TWO_FACTOR_REQUIRED=admins` (the
+  default) walks administrators through setup at their next password
+  sign-in; `everyone` and `off` are available; anyone may turn it on for
+  themselves. Single sign-ons are covered by the identity provider's MFA and
+  are never asked twice. Five wrong codes pause code attempts, a fresh
+  sign-in gives no fresh guesses, and `manage.py reset_two_factor` (or
+  deleting the device row in the Admin) resets someone who lost their phone.
+- A Site check page for administrators (`/manage/site-check/`): every
+  setting and job that matters, graded green, yellow or red, each with how
+  to fix it.
+- Hourly health alerts: `manage.py check_health` (scheduled by all three
+  installers) emails `ALERT_EMAILS` when backups, their offsite copies or
+  restore tests, the nightly job, updates, migrations or the SSO secret go
+  wrong; once when a problem appears, daily while it lasts, and once when
+  fixed. The backup commands now report in (`manage.py record_backup`), so
+  the page and the alerts see them.
+- Updates that undo themselves (Docker install): `update` now backs up,
+  switches, restarts, and runs a real smoke test (`manage.py smoke_test`);
+  when the new version fails its checks, the old version and the
+  just-made backup are put back by themselves, and `hicsum.sh rollback`
+  undoes the last update by hand. Proven in CI: a deliberately broken
+  release must roll itself back with no data lost.
+- Automatic weekly updates (Docker install): `schedule-jobs` adds a Sunday
+  `update --auto` run that installs what `AUTO_UPDATES` allows (fix
+  releases by default, never a new major version or a release with
+  "Upgrading" steps) and emails administrators what it did. The
+  Linux-service update now smoke-tests too and both report to the Site
+  check page.
+
+### Surviving the bad days
+
+- Offsite backup copies: set `BACKUP_OFFSITE_DEST` (a mounted folder or an
+  rclone remote) and every backup is copied there as it is made, on both the
+  Docker and Linux-service installs; a failed copy is remembered and
+  `hicsum.sh check` warns about it.
+- A restore test, `verify-backup` (both installs): loads the newest backup
+  into a scratch database and checks what came back; scheduled monthly by
+  `schedule-jobs` and the service installer; `check` warns when a test
+  failed or stopped happening.
+- An `sso` command (both installs) that sets up single sign-on question by
+  question, with the exact Microsoft Entra ID steps on screen, and records
+  when the client secret expires (`SSO_SECRET_EXPIRES`) so `check` warns 30
+  days before sign-in would break.
+- A `support-bundle` command (both installs, and
+  `deploy/windows/support-bundle.ps1` on Windows) that collects logs,
+  versions and health results with every secret replaced by `[hidden]`.
+- A server-move runbook (`docs/install/server-move.md`), proven end to end
+  in CI (`.github/workflows/server-move.yml`), and a Linux-service CI
+  workflow that installs, proves the backup restores (and that a corrupted
+  one is rejected), checks the bundle's redaction and takes an update.
+
 ### Documentation and install options
 
 - Install guides for every setup: Linux with Docker (with the `hicsum.sh`

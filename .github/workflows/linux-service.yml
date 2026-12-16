@@ -1,0 +1,92 @@
+name: Linux service install
+
+# The Linux-without-Docker path (deploy/linux/hicsum-service.sh) end to end on
+# a real systemd server: install, prove the backup restores (and that a
+# corrupted one is rejected), prove the support bundle redacts secrets, then
+# an update to a newer release. The releases are made up for the test, in a
+# local copy of the repository that stands in for GitHub.
+
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/linux/**", "requirements-lock.txt", ".github/workflows/linux-service.yml"]
+  pull_request:
+    paths: ["deploy/linux/**", "requirements-lock.txt", ".github/workflows/linux-service.yml"]
+  schedule:
+    - cron: "23 6 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-verify-update:
+    name: Install, prove the safety net, update
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Two made-up releases in a stand-in for GitHub
+        run: |
+          git config --global user.email ci@example.edu
+          git config --global user.name "CI"
+          git checkout -q -B ci-base
+          sudo mkdir -p /srv && sudo chown "$USER" /srv
+          git clone -q --bare . /srv/origin.git
+          git remote add ci /srv/origin.git
+          git tag v90.0.0-ci && git push -q ci ci-base:main v90.0.0-ci
+          git checkout -q -b ci-good
+          echo "<!-- ci -->" >> README.md
+          git commit -qam "CI: a newer release" && git tag v90.0.1-ci
+          git push -q ci v90.0.1-ci
+          sudo git clone -q /srv/origin.git /opt/hicsum
+          sudo git -C /opt/hicsum -c advice.detachedHead=false checkout -q v90.0.0-ci
+
+      - name: Install (answers typed in for the four questions)
+        run: |
+          # The runner image ships a Microsoft apt repository that sometimes
+          # answers 403, which would fail apt-get update. Hicsum doesn't use it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          printf 'localhost\nlocal\nlater\nUTC\n' | sudo /opt/hicsum/deploy/linux/hicsum-service.sh install
+          curl -fsS -H "Host: localhost" http://127.0.0.1:8000/healthz | grep -x ok
+          sudo hicsum-manage load_demo --yes --password "ci-only-$RANDOM$RANDOM"
+
+      - name: The backup proves it restores, and the support bundle redacts
+        run: |
+          sudo /opt/hicsum/deploy/linux/hicsum-service.sh backup
+          sudo /opt/hicsum/deploy/linux/hicsum-service.sh verify-backup
+          # A corrupted backup must FAIL the test, not pass it.
+          printf 'not a backup' | sudo tee /tmp/broken.tar.gz >/dev/null
+          if sudo /opt/hicsum/deploy/linux/hicsum-service.sh verify-backup /tmp/broken.tar.gz; then
+            echo "verify-backup passed a corrupted file"; exit 1
+          fi
+          sudo /opt/hicsum/deploy/linux/hicsum-service.sh support-bundle
+          bundle="$(sudo sh -c 'ls -1t /opt/hicsum/support-bundle-*.tar.gz' | head -n 1)"
+          sudo tar -xzOf "$bundle" ./settings-redacted.env | grep -q 'DJANGO_SECRET_KEY=\[hidden\]'
+          # The monthly restore-test timer is scheduled.
+          systemctl list-timers hicsum-verify.timer --no-pager | grep -q hicsum-verify
+
+      - name: An update to a newer release
+        run: |
+          count_before="$(sudo hicsum-manage shell -c 'from hicsum.models import Mark; print(Mark.objects.count())' | grep -Ex '[0-9]+' | tail -n 1)"
+          sudo /opt/hicsum/deploy/linux/hicsum-service.sh update --to v90.0.1-ci < /dev/null
+          test "$(sudo git -C /opt/hicsum describe --tags --exact-match)" = v90.0.1-ci
+          # The service was just restarted; give gunicorn a moment to bind.
+          ok=""
+          for _ in $(seq 1 30); do
+            if curl -fsS -H "Host: localhost" http://127.0.0.1:8000/healthz | grep -x ok; then ok=yes; break; fi
+            sleep 1
+          done
+          test -n "$ok"
+          count_after="$(sudo hicsum-manage shell -c 'from hicsum.models import Mark; print(Mark.objects.count())' | grep -Ex '[0-9]+' | tail -n 1)"
+          test "$count_after" = "$count_before"
+
+      - name: The service's log, if something failed
+        if: failure()
+        run: |
+          sudo journalctl -u hicsum -n 80 --no-pager || true
+          sudo systemctl status hicsum --no-pager || true
