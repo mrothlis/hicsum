@@ -216,8 +216,16 @@ Backups hold every student's attendance, so protect them like the database:
 - Windows and cloud installs use the database's own backups: keep them on
   encrypted, access-controlled storage. Cloud databases encrypt backups by
   default.
-- Keep a copy away from the server, and test a restore before go-live and
-  after major updates.
+- Keep a copy away from the server: set `BACKUP_OFFSITE_DEST` in `.env` to a
+  mounted folder or an rclone remote and every backup is copied there as it
+  is made; `hicsum.sh check` warns when the copies stop working. The
+  destination must be storage your institution allows for student records.
+- Test restores. `hicsum.sh verify-backup` (also the Linux service script,
+  on installs with the local database) loads the newest backup into a
+  scratch database and checks what came back; `schedule-jobs` runs it
+  monthly, and `check` warns when a test failed or stopped happening. Do a
+  full restore onto a scratch server before go-live and about once a year
+  ([the server-move runbook](install/server-move.md)).
 - Backups keep records the retention purge has since deleted from the live
   database. Set how long backups are kept (`BACKUP_KEEP`, 14 by default, or
   your backup tool's setting) to fit your records retention schedule.

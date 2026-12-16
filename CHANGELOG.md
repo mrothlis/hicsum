@@ -2,6 +2,28 @@
 
 ## 0.1.0a0 (unreleased)
 
+### Surviving the bad days
+
+- Offsite backup copies: set `BACKUP_OFFSITE_DEST` (a mounted folder or an
+  rclone remote) and every backup is copied there as it is made, on both the
+  Docker and Linux-service installs; a failed copy is remembered and
+  `hicsum.sh check` warns about it.
+- A restore test, `verify-backup` (both installs): loads the newest backup
+  into a scratch database and checks what came back; scheduled monthly by
+  `schedule-jobs` and the service installer; `check` warns when a test
+  failed or stopped happening.
+- An `sso` command (both installs) that sets up single sign-on question by
+  question, with the exact Microsoft Entra ID steps on screen, and records
+  when the client secret expires (`SSO_SECRET_EXPIRES`) so `check` warns 30
+  days before sign-in would break.
+- A `support-bundle` command (both installs, and
+  `deploy/windows/support-bundle.ps1` on Windows) that collects logs,
+  versions and health results with every secret replaced by `[hidden]`.
+- A server-move runbook (`docs/install/server-move.md`), proven end to end
+  in CI (`.github/workflows/server-move.yml`), and a Linux-service CI
+  workflow that installs, proves the backup restores (and that a corrupted
+  one is rejected), checks the bundle's redaction and takes an update.
+
 ### Documentation and install options
 
 - Install guides for every setup: Linux with Docker (with the `hicsum.sh`

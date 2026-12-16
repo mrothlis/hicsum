@@ -573,7 +573,20 @@ example on a server set up by hand), do this once:
 
 A backup on the same server is lost if the server is. Do at least one:
 
-- **Best:** ask IT to include `/opt/hicsum/backups/` in the server's regular
+- **Best: let Hicsum copy every backup somewhere else by itself.** Add one
+  line to `/opt/hicsum/.env` naming a second place — a folder where IT has
+  mounted a network share, or an [rclone](https://rclone.org) remote
+  (`sudo apt install rclone`, then `sudo rclone config`):
+
+  ```
+  BACKUP_OFFSITE_DEST=/mnt/backup-share
+  ```
+
+  From then on every backup is copied there as it is made, the same number
+  are kept there as locally, and `sudo ./hicsum.sh check` warns when the
+  copies stop working. The destination must be storage your institution
+  allows for confidential student records.
+- **Or** ask IT to include `/opt/hicsum/backups/` in the server's regular
   backups, stored where your institution allows student records.
 - **Or** copy one off by hand. On the server:
 
@@ -663,6 +676,28 @@ long it takes.
    into `.env`, then run `sudo ./hicsum.sh restart`. Keep the new server's
    `DATABASE_URL` and `POSTGRES_PASSWORD`.
 
+A planned move (old server still running, DNS switch, how to back out) has
+its own step-by-step runbook:
+[Moving Hicsum to a new server](server-move.md). The runbook runs in the
+project's CI on every change to the install script, so it is known to work.
+
+### 9.6 Prove a backup restores
+
+A backup only counts once a restore of it has worked. This loads the newest
+backup into a scratch database, counts what came back, and throws the
+scratch database away — the real one is not touched:
+
+```sh
+sudo ./hicsum.sh verify-backup
+```
+
+**You should see** `OK: the backup restores cleanly (...)`. Part 10's
+schedule runs this on the 1st of every month, and `sudo ./hicsum.sh check`
+warns when a month's test failed or stopped happening. Once a year, do the
+real thing instead: restore onto a scratch server, following the
+[server-move runbook](server-move.md) — that also proves the *people* and
+the passphrase can do it, not just the script.
+
 ---
 
 ## Part 10. Nightly backups and the nightly jobs
@@ -683,8 +718,9 @@ Two kinds of nightly work:
   ```
 
   **You should see** that a backup will run every night at 1:30 AM (server
-  time), keeping the newest 14. What each run did goes to
-  `/var/log/hicsum.log`.
+  time), keeping the newest 14, and that the newest backup is test-restored
+  into a scratch database on the 1st of every month (9.6). What each run
+  did goes to `/var/log/hicsum.log`.
 
 ---
 
@@ -941,9 +977,16 @@ also be removed: `sudo docker image prune -f`.
 ### Getting help
 
 See [SUPPORT.md](https://github.com/mrothlis/hicsum/blob/main/SUPPORT.md).
-When you ask, include the output of `sudo ./hicsum.sh check` and the last
-lines of `sudo ./hicsum.sh logs app`. **Never** post `.env`, the backup
-passphrase, or anything with student names in it.
+When you ask, run:
+
+```sh
+sudo ./hicsum.sh support-bundle
+```
+
+It collects the logs, versions, container state and health results — with
+every secret replaced by `[hidden]` — into one file to attach. Open it and
+look first: logs can still mention people's names. **Never** post `.env`,
+the backup passphrase, or anything with student names in it.
 
 ---
 

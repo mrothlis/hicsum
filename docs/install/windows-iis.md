@@ -284,8 +284,12 @@ encrypted**, and kept no longer than your retention period:
 - **`.env` and `data`:** ask that the server's backup tool encrypts them, or
   that the drive holding `C:\Hicsum` and its backups uses BitLocker.
 
-Before the pilot, restore a backup to a test database once to be sure it
-works.
+**Prove the backups restore, on a schedule.** A backup only counts once a
+restore of it has worked. Ask the database team to run a monthly restore
+drill: `RESTORE VERIFYONLY` checks a backup file is readable, and restoring
+it into a scratch database (`RESTORE DATABASE hicsum_verify FROM ...`)
+proves it comes back whole. Before the pilot, do one full drill end to end,
+including `.env` and the `data` folder.
 
 ## 8a. Security settings for this server
 
@@ -399,6 +403,7 @@ again. Do both: the new version may have changed the database.
 | The nightly task's "Last Run Result" isn't `0x0` | Run `C:\Hicsum\deploy\windows\manage.cmd run_nightly` in PowerShell to see the error. |
 | Installer: "Python is not installed" | Install it for all users (step 2.3), then close and reopen PowerShell. |
 | Installer: "running scripts is disabled" | Start it exactly as in step 4 (with `-ExecutionPolicy Bypass`). |
+| Asking for help | `powershell -ExecutionPolicy Bypass -File C:\Hicsum\deploy\windows\support-bundle.ps1` (as administrator) collects versions, IIS state, logs and health results — with every secret replaced by `[hidden]` — into one zip to attach. Open it and look first: logs can still mention people's names. |
 
 ## 11. Removing it
 

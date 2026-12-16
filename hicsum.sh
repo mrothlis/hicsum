@@ -15,6 +15,9 @@ BACKUP_KEEP="${BACKUP_KEEP:-}"
 # (AES-256) and only that passphrase can restore it. Keep a copy of the
 # passphrase somewhere safe OFF this server, or the backups are useless.
 BACKUP_PASSPHRASE_FILE="${BACKUP_PASSPHRASE_FILE:-}"
+# Optional: a second place every backup is copied to, in case this server is
+# lost. A mounted folder (/mnt/backups) or an rclone remote (remote:hicsum).
+BACKUP_OFFSITE_DEST="${BACKUP_OFFSITE_DEST:-}"
 CRON_FILE="/etc/cron.d/hicsum"
 LOG_FILE="/var/log/hicsum.log"
 
@@ -34,6 +37,7 @@ Setting up
   configure        Answer a few questions and write the settings file (.env)
   start            Build and start Hicsum (also applies database updates)
   create-admin     Create an administrator login
+  sso              Set up single sign-on (Microsoft Entra ID, Okta, Google or SAML), question by question
   check            Check that everything is working, and say how to fix what isn't
 
 Everyday
@@ -51,11 +55,16 @@ Keeping it safe
                    Put back a backup made by "backup" (replaces the database). With
                    --with-files, also put back the data folder, and save the backup's
                    settings as .env.from-backup for you to compare with .env
-  schedule-jobs    Run a backup every night (the nightly attendance jobs already run
-                   in the "jobs" container)
+  verify-backup [FILE]
+                   Prove the newest backup (or FILE) restores, by loading it into a
+                   scratch database. The real database is not touched
+  schedule-jobs    Run a backup every night and a restore test every month (the
+                   nightly attendance jobs already run in the "jobs" container)
   update [--to vX.Y.Z]
                    Back up, download the newest released version (or the one named),
                    and restart
+  support-bundle   Collect logs, versions and health results (secrets removed) into
+                   one file to attach when asking for help
 
 Removing
   uninstall        Delete Hicsum's containers and database from this server
@@ -82,6 +91,71 @@ need_env() {
 env_get() {  # env_get NAME -> value from .env, or empty
   [ -f "$ENV_FILE" ] || return 0
   sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1
+}
+
+env_set() {  # env_set NAME VALUE: change that line in .env, or add it at the end
+  local tmp
+  tmp="$(mktemp)"
+  { grep -v "^$1=" "$ENV_FILE" || true; printf '%s=%s\n' "$1" "$2"; } > "$tmp"
+  cat "$tmp" > "$ENV_FILE"; rm -f "$tmp"
+  chmod 600 "$ENV_FILE"
+}
+
+# unpack_backup FILE WORKDIR: decrypt (if needed) and unpack a backup into
+# WORKDIR, so WORKDIR/database.sql exists. Returns 1 when it can't be read.
+unpack_backup() {
+  local file="$1" work="$2"
+  if [ "${file%.enc}" != "$file" ]; then
+    [ -r "${BACKUP_PASSPHRASE_FILE:-}" ] || return 1
+    openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass "file:$BACKUP_PASSPHRASE_FILE" \
+      -in "$file" -out "$work/backup.tar.gz" 2>/dev/null || return 1
+    tar -C "$work" -xzf "$work/backup.tar.gz" 2>/dev/null || return 1
+  else
+    tar -C "$work" -xzf "$file" 2>/dev/null || return 1
+  fi
+  [ -s "$work/database.sql" ]
+}
+
+# mark_safety NAME ok|failed NOTE: remember when an offsite copy or restore
+# test last happened, so "check" can warn when they stop happening.
+mark_safety() {
+  mkdir -p "$BACKUP_DIR"
+  printf '%s %s %s\n' "$(date +%Y-%m-%d)" "$2" "$3" > "$BACKUP_DIR/.$1-status"
+}
+
+# offsite_copy FILE: copy a finished backup to BACKUP_OFFSITE_DEST. A failure
+# is reported (and remembered for "check") but never breaks the backup itself.
+offsite_copy() {
+  local file="$1" dest="$BACKUP_OFFSITE_DEST" problem=""
+  if [ -d "$dest" ]; then
+    if ! cp "$file" "$dest/" 2>/dev/null; then
+      problem="Couldn't write the backup to $dest. Is it full, or read-only?"
+    else
+      # Keep the same number of backups offsite as locally.
+      ls -1t "$dest"/hicsum-*.tar.gz* 2>/dev/null | tail -n +"$((BACKUP_KEEP + 1))" | while read -r old; do rm -f "$old"; done
+    fi
+  else
+    case "$dest" in
+      *:*)
+        if ! command -v rclone >/dev/null 2>&1; then
+          problem="BACKUP_OFFSITE_DEST looks like an rclone remote ($dest), but rclone isn't installed (sudo apt install rclone)."
+        elif ! rclone copyto "$file" "$dest/$(basename "$file")" >/dev/null 2>&1; then
+          problem="rclone couldn't copy the backup to $dest. Check: rclone lsd ${dest%%:*}:"
+        fi
+        ;;
+      *)
+        problem="BACKUP_OFFSITE_DEST ($dest) isn't a folder. Is the share mounted?"
+        ;;
+    esac
+  fi
+  if [ -n "$problem" ]; then
+    say "WARNING: the backup was saved on this server, but the offsite copy failed:"
+    say "  $problem"
+    mark_safety offsite failed "$problem"
+    return 0
+  fi
+  say "Offsite copy saved: $dest/$(basename "$file")"
+  mark_safety offsite ok "to $dest"
 }
 
 dc() { docker compose "$@"; }
@@ -466,7 +540,13 @@ cmd_backup() {
   # Keep only the newest BACKUP_KEEP backups.
   ls -1t "$BACKUP_DIR"/hicsum-*.tar.gz* 2>/dev/null | tail -n +"$((BACKUP_KEEP + 1))" | while read -r old; do rm -f "$old"; done
   say "Backup saved: $file ($(du -h "$file" | cut -f1))"
-  say "Copy backups to another place too (another server or storage), in case this server is lost."
+  if [ -n "$BACKUP_OFFSITE_DEST" ]; then
+    offsite_copy "$file"
+  else
+    say "Copy backups to another place too, in case this server is lost: set"
+    say "BACKUP_OFFSITE_DEST in .env to a mounted folder or an rclone remote"
+    say "(docs/security.md, Backups) and every backup is copied there by itself."
+  fi
 }
 
 cmd_restore() {
@@ -509,6 +589,187 @@ cmd_restore() {
   rm -rf "$work"
   say "Starting Hicsum..."
   cmd_start
+}
+
+cmd_verify_backup() {
+  need_docker; need_env
+  local file="${1:-}"
+  if [ -z "$file" ]; then
+    file="$(ls -1t "$BACKUP_DIR"/hicsum-*.tar.gz* 2>/dev/null | head -n 1 || true)"
+    [ -n "$file" ] || die "There are no backups in $BACKUP_DIR yet. Make one first: sudo ./hicsum.sh backup"
+  fi
+  [ -f "$file" ] || [ ! -f "$BACKUP_DIR/$file" ] || file="$BACKUP_DIR/$file"
+  [ -f "$file" ] || die "Can't find $file"
+  say "Restore test: putting $(basename "$file") into a scratch database. The real database is not touched."
+  local work image name=hicsum-restore-test problem="" detail="" tables=0 migrations=0
+  work="$(mktemp -d)"
+  image="$(sed -n 's/^ *image: *\(postgres:[^ ]*\).*/\1/p' "$HERE/docker-compose.yml" | head -n 1)"
+  [ -n "$image" ] || image="postgres:17"
+  if ! unpack_backup "$file" "$work"; then
+    problem="the backup file couldn't be read"
+  else
+    docker rm -f "$name" >/dev/null 2>&1 || true
+    if ! docker run -d --name "$name" -e POSTGRES_USER=verify -e POSTGRES_PASSWORD=verify -e POSTGRES_DB=verify "$image" >/dev/null 2>&1; then
+      problem="the scratch database ($image) couldn't start"
+    else
+      local ready=no
+      for _ in $(seq 1 30); do
+        if docker exec "$name" pg_isready -U verify >/dev/null 2>&1; then ready=yes; break; fi
+        sleep 2
+      done
+      if [ "$ready" = no ]; then
+        problem="the scratch database never became ready"
+      elif ! docker exec -i "$name" psql -U verify -d verify -v ON_ERROR_STOP=1 -q < "$work/database.sql" >/dev/null 2>"$work/load-errors"; then
+        problem="loading the backup into the scratch database failed: $(tail -n 1 "$work/load-errors" 2>/dev/null | cut -c1-200)"
+      else
+        tables="$(docker exec "$name" psql -U verify -d verify -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'" 2>/dev/null | tr -d '[:space:]')"
+        migrations="$(docker exec "$name" psql -U verify -d verify -tAc "SELECT count(*) FROM django_migrations" 2>/dev/null | tr -d '[:space:]')"
+        if [ "${tables:-0}" -lt 15 ] 2>/dev/null || [ "${migrations:-0}" -lt 1 ] 2>/dev/null; then
+          problem="the restored database looks wrong (${tables:-0} tables, ${migrations:-0} database updates applied)"
+        else
+          detail="$(basename "$file"): $tables tables restored"
+        fi
+      fi
+    fi
+    docker rm -f "$name" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$work"
+  if [ -n "$problem" ]; then
+    say "FAILED: $problem"
+    say "Until this is fixed, assume the backups cannot be restored. See docs/security.md (Backups)."
+    mark_safety verify failed "$problem"
+    return 1
+  fi
+  say "OK: the backup restores cleanly ($detail)."
+  mark_safety verify ok "$detail"
+}
+
+cmd_support_bundle() {
+  need_docker
+  local work out stamp part
+  stamp="$(date +%Y-%m-%d-%H%M)"
+  work="$(mktemp -d)"
+  out="$HERE/support-bundle-$stamp.tar.gz"
+  {
+    printf 'Hicsum support bundle, made %s on %s\n\n' "$(date)" "$(hostname)"
+    version_info
+    printf '\nuname: %s\n' "$(uname -a)"
+    printf 'docker: %s\n' "$(docker --version 2>/dev/null || echo 'not installed')"
+    printf '\nDisk space:\n'; df -h "$HERE" 2>/dev/null || true
+    printf '\nMemory:\n'; free -h 2>/dev/null || true
+  } > "$work/system.txt"
+  dc ps > "$work/containers.txt" 2>&1 || true
+  for part in app jobs db caddy; do
+    dc logs --tail 400 "$part" > "$work/log-$part.txt" 2>&1 || true
+  done
+  if [ -f "$ENV_FILE" ]; then
+    sed -E 's/^([A-Za-z0-9_]*(SECRET|PASSWORD|PASSPHRASE|TOKEN|KEY)[A-Za-z0-9_]*)=.+/\1=[hidden]/' "$ENV_FILE" > "$work/settings-redacted.env"
+  fi
+  [ ! -f "$CRON_FILE" ] || cp "$CRON_FILE" "$work/scheduled-jobs.txt"
+  ls -lt "$BACKUP_DIR"/hicsum-*.tar.gz* > "$work/backups.txt" 2>&1 || true
+  for part in offsite verify; do
+    [ ! -f "$BACKUP_DIR/.$part-status" ] || cp "$BACKUP_DIR/.$part-status" "$work/$part-status.txt"
+  done
+  if app_running; then
+    dc exec -T app python -c "import urllib.request
+try:
+    r = urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=10)
+    print(r.status, r.read().decode())
+except Exception as e:
+    print('failed:', e)" > "$work/health.txt" 2>&1 || true
+    dc exec -T app python manage.py showmigrations --plan > "$work/migrations.txt" 2>&1 || true
+  else
+    printf 'The app was not running when this bundle was made.\n' > "$work/health.txt"
+  fi
+  umask 077
+  tar -C "$work" -czf "$out" .
+  umask 022
+  rm -rf "$work"
+  say "Support bundle saved: $out ($(du -h "$out" | cut -f1))"
+  say ""
+  say "It holds NO passwords or secrets (they are replaced with [hidden]), but the"
+  say "logs can mention people's names and addresses. Open it and look before you"
+  say "send it: tar -tzf $(basename "$out") lists the files inside."
+  say "Attach it when you ask for help: https://github.com/mrothlis/hicsum/issues"
+}
+
+cmd_sso() {
+  need_env
+  [ -t 0 ] || die "sso asks questions, so run it yourself in a terminal. To script it, set the SSO_* lines in .env (docs/single-sign-on.md)."
+  local host protocol issuer client_id secret domains expires current
+  host="$(first_host)"; [ -n "$host" ] && [ "$host" != "localhost" ] || host="attendance.example.edu"
+  current="$(env_get SSO_PROTOCOL)"
+  say "Single sign-on lets people use their institutional account (and its MFA)"
+  say "instead of a Hicsum password. Full guide: docs/single-sign-on.md"
+  [ -z "$current" ] || say "(Single sign-on is set up already ($current). Your answers replace those settings; press Ctrl-C to keep them.)"
+  say ""
+  say "Which kind? Your identity team knows. Microsoft Entra ID, Okta, Google and"
+  say "Keycloak all do \"oidc\" (OpenID Connect); \"saml\" is the older standard."
+  ask "Kind (oidc/saml)" "${current:-oidc}"; protocol="$REPLY"
+  case "$protocol" in
+    saml)
+      say ""
+      say "SAML needs your identity team's metadata (an XML address or file) rather than"
+      say "answers typed here. Follow docs/single-sign-on.md (SAML); give your"
+      say "identity team this address for responses:"
+      say "  ACS: https://$host/sso/saml/campus/acs/"
+      say "When they tell you the signing certificate's expiry date, record it so"
+      say "\"sudo ./hicsum.sh check\" warns before sign-in breaks:"
+      ask "Certificate expires (YYYY-MM-DD, blank to skip)" ""
+      [ -z "$REPLY" ] || env_set SSO_SECRET_EXPIRES "$REPLY"
+      return 0
+      ;;
+    oidc) ;;
+    *) die "Answer oidc or saml." ;;
+  esac
+  say ""
+  say "Register Hicsum with your identity provider first. For Microsoft Entra ID:"
+  say "  1. entra.microsoft.com  >  App registrations  >  New registration"
+  say "  2. Name: Hicsum. Supported account types: this organization only."
+  say "  3. Platform: Web. Redirect URI (exactly, with the ending /):"
+  say "       https://$host/sso/oidc/campus/login/callback/"
+  say "  4. After it is created: Certificates & secrets  >  New client secret."
+  say "     Copy the secret VALUE right away (it is shown once) and note its expiry."
+  say "  5. You need: the Directory (tenant) ID and the Application (client) ID,"
+  say "     both on the app's Overview page, and that secret value."
+  say "For Okta, Google or another provider, create an OIDC web application with the"
+  say "same redirect URI; you need its issuer address, client ID and client secret."
+  say ""
+  ask "Microsoft Entra tenant ID (or, for another provider, the full issuer address)" ""
+  issuer="$REPLY"
+  [ -n "$issuer" ] || die "Nothing was changed."
+  case "$issuer" in
+    http://*|https://*) ;;
+    *) issuer="https://login.microsoftonline.com/$issuer/v2.0" ;;
+  esac
+  ask "Application (client) ID" ""; client_id="$REPLY"
+  [ -n "$client_id" ] || die "Nothing was changed."
+  printf 'Client secret (typing stays hidden): '
+  read -rs secret; printf '\n'
+  [ -n "$secret" ] || die "Nothing was changed."
+  say ""
+  say "Only people whose email is at your institution should be able to sign in."
+  ask "Allowed email domain(s), comma-separated" "${host#*.}"
+  domains="$REPLY"
+  [ -n "$domains" ] || die "An allowed domain is needed. (To really allow every domain, set SSO_ALLOW_ANY_DOMAIN=true in .env yourself.)"
+  ask "When does the client secret expire? (YYYY-MM-DD, on the secret's page; blank to skip the warning)" ""
+  expires="$REPLY"
+  env_set SSO_PROTOCOL oidc
+  env_set SSO_OIDC_ISSUER "$issuer"
+  env_set SSO_OIDC_CLIENT_ID "$client_id"
+  env_set SSO_OIDC_CLIENT_SECRET "$secret"
+  env_set SSO_ALLOWED_EMAIL_DOMAINS "$domains"
+  [ -z "$expires" ] || env_set SSO_SECRET_EXPIRES "$expires"
+  say ""
+  say "Settings written. Restarting Hicsum..."
+  cmd_restart
+  say ""
+  say "Test it now, BEFORE telling anyone: open https://$host/ in a private browser"
+  say "window and use the new sign-in button. If it fails, the fixes for every common"
+  say "error are in docs/single-sign-on.md (Troubleshooting); your password sign-in"
+  say "still works throughout."
+  say "Once it works, consider limiting passwords to administrators only:"
+  say "  set LOCAL_LOGIN=admins-only in .env, then sudo ./hicsum.sh restart"
 }
 
 # What this copy of Hicsum is: the release (or commit) and its newest database migration.
@@ -573,11 +834,20 @@ cmd_schedule_jobs() {
     printf '# The attendance jobs (roster files, alert emails, retention) run in the "jobs" container.\n'
     printf 'SHELL=/bin/bash\nPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n'
     printf '30 1 * * * root %q backup >> %s 2>&1\n' "$HERE/hicsum.sh" "$LOG_FILE"
+    printf '40 4 1 * * root %q verify-backup >> %s 2>&1\n' "$HERE/hicsum.sh" "$LOG_FILE"
   } > "$CRON_FILE"
   chmod 644 "$CRON_FILE"
   say "Every night at 1:30 AM (server time) this server will back up Hicsum to"
-  say "$BACKUP_DIR, keeping the newest $BACKUP_KEEP. What it did goes to $LOG_FILE"
+  say "$BACKUP_DIR, keeping the newest $BACKUP_KEEP. On the 1st of every month at"
+  say "4:40 AM it proves the newest backup restores, into a scratch database."
+  say "What they did goes to $LOG_FILE"
   say "To see the schedule: cat $CRON_FILE"
+  if [ -z "$BACKUP_OFFSITE_DEST" ]; then
+    say ""
+    note "Backups stay on this server only. If the server is lost, so are they."
+    note "Set BACKUP_OFFSITE_DEST in .env to a mounted folder or an rclone remote"
+    note "and every backup is copied there too (docs/security.md, Backups)."
+  fi
 }
 
 # The newest release tag (v1.2.3), or nothing when there are no releases yet.
@@ -742,7 +1012,61 @@ print(get_user_model().objects.filter(is_superuser=True).count(), Term.objects.c
   if [ "$(env_get RETENTION_DAYS_AFTER_TERM)" = "0" ]; then note "RETENTION_DAYS_AFTER_TERM is 0: records are kept forever. Ask your registrar for the period (docs/security.md)"; fi
   local newest; newest="$(ls -1t "$BACKUP_DIR"/hicsum-*.tar.gz* 2>/dev/null | head -n 1 || true)"
   if [ -n "$newest" ]; then ok "Newest backup: $(basename "$newest")"; else note "No backups yet. Make one: sudo ./hicsum.sh backup"; fi
+
+  # Offsite copies: configured and recent?
+  if [ -n "$BACKUP_OFFSITE_DEST" ]; then
+    check_safety_status offsite 2 "offsite backup copy" "sudo ./hicsum.sh backup"
+  elif [ -n "$newest" ]; then
+    note "Backups stay on this server only. Set BACKUP_OFFSITE_DEST in .env (docs/security.md, Backups)."
+  fi
+  # Restore test: has one succeeded recently?
+  if [ -n "$newest" ]; then
+    check_safety_status verify 40 "restore test" "sudo ./hicsum.sh verify-backup"
+  fi
+
+  # Single sign-on secret expiry (recorded by "sso" or set in .env).
+  local expires; expires="$(env_get SSO_SECRET_EXPIRES)"
+  if [ -n "$expires" ]; then
+    local exp_s now_s days
+    exp_s="$(date -d "$expires" +%s 2>/dev/null || true)"
+    if [ -z "$exp_s" ]; then
+      bad "SSO_SECRET_EXPIRES ($expires) isn't a date. Write it as YYYY-MM-DD in .env."
+    else
+      now_s="$(date +%s)"; days=$(( (exp_s - now_s) / 86400 ))
+      if [ "$days" -lt 0 ]; then
+        bad "The single sign-on secret expired on $expires. Sign-in will fail: make a new secret with your identity team, then run: sudo ./hicsum.sh sso"
+      elif [ "$days" -le 30 ]; then
+        bad "The single sign-on secret expires in $days day(s), on $expires. Make a new one with your identity team, then run: sudo ./hicsum.sh sso"
+      else
+        ok "Single sign-on secret is good until $expires"
+      fi
+    fi
+  elif [ -n "$(env_get SSO_PROTOCOL)" ]; then
+    note "SSO_SECRET_EXPIRES isn't set, so nothing will warn before the sign-on secret expires. Record the date from your identity provider in .env."
+  fi
   summary
+}
+
+# check_safety_status NAME MAX_DAYS LABEL FIX: report on a .NAME-status marker.
+check_safety_status() {
+  local name="$1" max_days="$2" label="$3" fix="$4"
+  local status_file="$BACKUP_DIR/.$name-status" when state detail age_s age_days
+  if [ ! -f "$status_file" ]; then
+    note "No $label has happened yet. Run: $fix"
+    return 0
+  fi
+  read -r when state detail < "$status_file" || true
+  if [ "$state" = failed ]; then
+    bad "The last $label ($when) FAILED: $detail"
+    return 0
+  fi
+  age_s="$(( $(date +%s) - $(date -d "$when" +%s 2>/dev/null || date +%s) ))"
+  age_days=$(( age_s / 86400 ))
+  if [ "$age_days" -gt "$max_days" ]; then
+    bad "The last good $label was $age_days days ago ($when). Run: $fix"
+  else
+    ok "Last $label: $when"
+  fi
 }
 
 wait_for_app_once() {
@@ -765,6 +1089,7 @@ summary() {
 [ -n "$BACKUP_KEEP" ] || BACKUP_KEEP="$(env_get BACKUP_KEEP)"
 case "$BACKUP_KEEP" in ''|*[!0-9]*) BACKUP_KEEP=14 ;; esac
 [ -n "$BACKUP_PASSPHRASE_FILE" ] || BACKUP_PASSPHRASE_FILE="$(env_get BACKUP_PASSPHRASE_FILE)"
+[ -n "$BACKUP_OFFSITE_DEST" ] || BACKUP_OFFSITE_DEST="$(env_get BACKUP_OFFSITE_DEST)"
 
 CMD="${1:-help}"
 shift || true
@@ -784,6 +1109,9 @@ case "$CMD" in
   demo)           cmd_demo ;;
   backup)         cmd_backup ;;
   restore)        cmd_restore "$@" ;;
+  verify-backup)  cmd_verify_backup "$@" ;;
+  sso)            cmd_sso ;;
+  support-bundle) cmd_support_bundle ;;
   schedule-jobs)  cmd_schedule_jobs "$@" ;;
   update)         cmd_update "$@" ;;
   uninstall)      cmd_uninstall ;;

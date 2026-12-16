@@ -53,7 +53,7 @@ Free, open-source class attendance tracking for colleges and universities, run o
 | You are… | Start with |
 |---|---|
 | **Deciding whether to adopt it** (academic leadership, registrar, IT leadership) | [For decision makers](docs/adopting.md) |
-| **Just looking** | [Feature guide with screenshots](docs/feature-guide.md) |
+| **Just looking** | [Feature guide with screenshots](docs/feature-guide.md), or [try it on your own computer](docs/try-it-docker.md) in about 20 minutes, with fictional data |
 | **IT staff, installing it** | [Install: choose your setup](docs/INSTALL.md), then [Set up for your institution](docs/install/set-up.md) |
 | **An instructor** | [Instructor quick start](docs/instructor-guide.md) (or the [one-page PDF](docs/faculty-quick-start.pdf)) |
 | **A student** | [Checking in](docs/student-guide.md) |

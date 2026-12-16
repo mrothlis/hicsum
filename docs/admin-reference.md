@@ -262,6 +262,8 @@ These are read by `docker-compose.yml` and `hicsum.sh`, not by the app.
 | `APP_PORT` | `127.0.0.1:8000` | Where the app listens on the server. `0.0.0.0:8000` lets another computer's web server reach it. |
 | `BACKUP_KEEP` | `14` | How many backups `hicsum.sh backup` keeps. |
 | `BACKUP_PASSPHRASE_FILE` | made by `configure` on new installs | A file holding a passphrase; backups are then encrypted with it (AES-256). Keep a copy of the passphrase off the server. Also used by the Linux service install. |
+| `BACKUP_OFFSITE_DEST` | empty | A second place every backup is copied to as it is made: a folder (a mounted network share) or an rclone remote (`remote:hicsum`). `hicsum.sh check` warns when the copies stop working. Also used by the Linux service install. |
+| `SSO_SECRET_EXPIRES` | empty | When the single sign-on client secret or certificate expires (YYYY-MM-DD). `hicsum.sh check` warns 30 days ahead and fails once it has passed. `hicsum.sh sso` records it for you. |
 
 ---
 

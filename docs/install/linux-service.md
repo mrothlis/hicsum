@@ -192,6 +192,16 @@ there, commented out), restart, and try them with
 To try every feature with fictional people on a **test** server only:
 `sudo hicsum-manage load_demo --yes --password CHOOSE-ONE`.
 
+For single sign-on (students need it to check in), once your identity team
+has answered your request, the installer's `sso` command asks for their
+answers one question at a time, writes the settings and restarts:
+
+```sh
+sudo deploy/linux/hicsum-service.sh sso
+```
+
+What each answer means is in [Single sign-on](../single-sign-on.md).
+
 ## 6. The nightly jobs
 
 The installer turns on `hicsum-nightly.timer`, which runs
@@ -249,8 +259,28 @@ and `data`: your database team's backups cover the attendance records. Ask
 them to include the Hicsum database, encrypt its backups, and keep them no
 longer than your retention period.
 
-Ask IT to copy `/opt/hicsum/backups` off the server with its regular
-backups, to storage approved for student records. To restore one (this
+**Keep a copy somewhere else.** Set `BACKUP_OFFSITE_DEST` in `.env` to a
+folder where IT has mounted a network share (or an rclone remote), and every
+backup is copied there as it is made, keeping the same number as locally.
+Or ask IT to copy `/opt/hicsum/backups` off the server with its regular
+backups. Either way, the storage must be approved for student records.
+
+**Prove a backup restores.** On installs with the local database, the
+installer also schedules a monthly restore test (the 1st at 4:40 AM): it
+loads the newest backup into a scratch database, checks what came back and
+drops it — the real database is untouched. Run one now:
+
+```sh
+sudo deploy/linux/hicsum-service.sh verify-backup
+```
+
+**You should see** `OK: the backup restores cleanly (...)`. Run it again
+before every update. `status` shows when the last test and offsite copy
+happened. **With an existing database** (one IT runs), the test doesn't
+apply here: ask your database team to restore one of their backups into a
+scratch database now and then, and to tell you it worked.
+
+To restore one (this
 replaces the current data, after making a safety backup):
 
 ```sh
@@ -427,6 +457,7 @@ database, so going back needs both.
 | `healthz` says `database unavailable` | See [Checking the connection](databases.md#checking-the-connection). |
 | The nightly jobs failed | `journalctl -u hicsum-nightly -n 50`, or run them by hand: `sudo hicsum-manage run_nightly`. |
 | Signing in and check-in problems | The same as [the Docker guide's troubleshooting](linux-docker.md#signing-in-and-check-in), using `sudo hicsum-manage` for commands. |
+| Asking for help | `sudo deploy/linux/hicsum-service.sh support-bundle` collects logs, versions, service state and health results — with every secret replaced by `[hidden]` — into one file to attach. Open it and look first: logs can still mention people's names. |
 
 ## 10. Removing it
 
